@@ -6,7 +6,7 @@ import {
   esc, fold, normalizeWhatsApp, formatWhatsApp, whatsappLink, safeUrl, safeEmail, initials, avatarColor,
   distanceKm, debounce, splitList, normalizeProfesional, modalidadLabel, modalidadLegacy, edadesLabel,
   formatosLabel, filterProfesionales, sortProfesionales, EXTRAS, EXTRAS_KEYS, completitud,
-  detectLocalidad, safeGoogleMaps, profilePath, nearestKm, avatarHTML, fotoUrl
+  detectLocalidad, safeGoogleMaps, profilePath, nearestKm, avatarHTML, fotoUrl, canonObra, canonObras, suggestObras
 } from "./utils.js";
 import { loadLeaflet, createMap, terracottaIcon, geocode } from "./map.js";
 import { attachAutocomplete, reverse } from "./places.js";
@@ -23,7 +23,7 @@ const $$ = (sel, root = document) => [...root.querySelectorAll(sel)];
 // ------------------------------------------------------------
 const state = {
   all: [],              // todos los profesionales normalizados
-  filters: { q: "", cat: "", mod: "", pub: "", fmt: "", loc: "", extra: "" },
+  filters: { q: "", cat: "", mod: "", pub: "", fmt: "", loc: "", obra: "", extra: "" },
   sort: "random",
   view: "list",
   here: null,           // ubicación del usuario (sólo en memoria)
@@ -146,6 +146,7 @@ function applyData(items, { fromCache = false } = {}) {
   state.all = items;
   state.loaded = true;
   populateLocalidades();
+  populateObras();
   render();
   renderExplore();
   $("#offline-note").hidden = !fromCache || navigator.onLine;
@@ -242,7 +243,7 @@ function render() {
   syncUrl();
 }
 
-const URL_KEYS = { q: "q", cat: "cat", mod: "modalidad", pub: "para", fmt: "formato", loc: "localidad", extra: "extra" };
+const URL_KEYS = { q: "q", cat: "cat", mod: "modalidad", pub: "para", fmt: "formato", loc: "localidad", obra: "obra", extra: "extra" };
 
 /** Refleja los filtros en la dirección para poder compartir una búsqueda (ej: ?cat=Psiquiatra). */
 function syncUrl() {
@@ -610,6 +611,18 @@ function populateLocalidades() {
   sel.disabled = !locs.length;
 }
 
+function populateObras() {
+  const sel = $("#f-obra"), current = state.filters.obra;
+  const counts = new Map();
+  state.all.filter((p) => p.activo).forEach((p) => p.obras.forEach((o) => counts.set(o, (counts.get(o) || 0) + 1)));
+  const top = ["Particular", "Reintegro"];
+  const list = [...counts.keys()].sort((a, b) => (top.indexOf(b) - top.indexOf(a)) || a.localeCompare(b, "es"));
+  sel.innerHTML = `<option value="">Todas</option>` + list.map((o) => `<option value="${esc(o)}">${esc(o)} (${counts.get(o)})</option>`).join("");
+  sel.value = list.includes(current) ? current : "";
+  if (current && !list.includes(current)) state.filters.obra = "";
+  sel.disabled = !list.length;
+}
+
 const onSearch = debounce(() => { state.filters.q = $("#input-search").value; render(); }, 150);
 $("#input-search").addEventListener("input", () => { $("#btn-clear-search").hidden = !$("#input-search").value; onSearch(); });
 $("#search-form").addEventListener("submit", (e) => { e.preventDefault(); $("#input-search").blur(); $("#resultados").scrollIntoView({ behavior: "smooth" }); });
@@ -634,7 +647,7 @@ $("#sort").addEventListener("change", async (e) => {
 $$(".segmented__btn").forEach((b) => b.addEventListener("click", () => setView(b.dataset.view)));
 
 function resetFilters() {
-  state.filters = { q: "", cat: "", mod: "", pub: "", fmt: "", loc: "", extra: "" };
+  state.filters = { q: "", cat: "", mod: "", pub: "", fmt: "", loc: "", obra: "", extra: "" };
   $("#input-search").value = ""; $("#btn-clear-search").hidden = true;
   $$("#filters select").forEach((s) => (s.value = ""));
   render();
@@ -878,6 +891,64 @@ async function dismissReport(id) {
 // ------------------------------------------------------------
 let formMap = null;
 const lugaresState = { list: [], active: 0, markers: [] };
+/** Campo de obras sociales: chips + sugerencias mientras se escribe. */
+const obrasField = (() => {
+  const input = $("#obras-input"), list = $("#obras-sug"), chips = $("#obras-chips"), hidden = $("#obras");
+  let items = [], sugs = [], active = -1;
+  const sync = () => {
+    hidden.value = items.join(", ");
+    chips.innerHTML = items.map((o, i) => `<li class="obra-chip"><span>${esc(o)}</span><button type="button" data-obra-del="${i}" aria-label="Quitar ${esc(o)}">×</button></li>`).join("");
+    $$(".obras-quick [data-obra]").forEach((b) => { b.hidden = items.some((x) => fold(x) === fold(b.dataset.obra)); });
+  };
+  const close = () => { list.hidden = true; input.setAttribute("aria-expanded", "false"); input.removeAttribute("aria-activedescendant"); active = -1; };
+  const add = (name) => {
+    const c = canonObra(name);
+    if (c && items.length < 30 && !items.some((x) => fold(x) === fold(c))) items.push(c);
+    input.value = ""; close(); sync();
+  };
+  const show = () => {
+    const q = input.value.trim();
+    if (!q) return close();
+    sugs = suggestObras(q, items);
+    const exact = sugs.some((o) => fold(o.n) === fold(q));
+    list.innerHTML = sugs.map((o, i) => `<li role="option" id="obras-sug-${i}" class="ac__item" data-i="${i}"><strong>${esc(o.n)}</strong><small>${esc(o.d)}</small></li>`).join("")
+      + (exact ? "" : `<li role="option" id="obras-sug-${sugs.length}" class="ac__item" data-i="${sugs.length}"><strong>Agregar “${esc(canonObra(q))}”</strong><small>No está en la lista: se agrega igual</small></li>`);
+    list.hidden = false; input.setAttribute("aria-expanded", "true"); active = -1;
+  };
+  const pick = (i) => add(i < sugs.length ? sugs[i].n : input.value);
+  const move = (d) => {
+    const n = list.children.length; if (!n) return;
+    active = (active + d + n) % n;
+    [...list.children].forEach((li, i) => li.setAttribute("aria-selected", String(i === active)));
+    input.setAttribute("aria-activedescendant", list.children[active].id);
+    list.children[active].scrollIntoView({ block: "nearest" });
+  };
+  input.addEventListener("input", show);
+  input.addEventListener("keydown", (e) => {
+    const q = input.value.trim();
+    if (e.key === "ArrowDown") { e.preventDefault(); if (list.hidden) show(); move(1); }
+    else if (e.key === "ArrowUp") { e.preventDefault(); move(-1); }
+    else if (e.key === "Enter" || e.key === ",") {
+      e.preventDefault();
+      if (!q) return;
+      if (active >= 0) pick(active);
+      else if (sugs.length && [sugs[0].n, ...sugs[0].a].some((x) => fold(x).replace(/[^a-z0-9]/g, "").startsWith(fold(q).replace(/[^a-z0-9]/g, "")))) pick(0);
+      else add(q);
+    }
+    else if (e.key === "Escape" && !list.hidden) { e.preventDefault(); e.stopPropagation(); close(); }
+    else if (e.key === "Backspace" && !input.value && items.length) { items.pop(); sync(); }
+  });
+  input.addEventListener("blur", () => setTimeout(close, 150));
+  list.addEventListener("mousedown", (e) => { const li = e.target.closest("[data-i]"); if (li) { e.preventDefault(); pick(+li.dataset.i); input.focus(); } });
+  chips.addEventListener("click", (e) => { const b = e.target.closest("[data-obra-del]"); if (b) { items.splice(+b.dataset.obraDel, 1); sync(); input.focus(); } });
+  $(".obras-quick").addEventListener("click", (e) => { const b = e.target.closest("[data-obra]"); if (b) add(b.dataset.obra); });
+  return {
+    set(values) { items = canonObras(values).slice(0, 30); input.value = ""; close(); sync(); },
+    /** Suma lo que quedó escrito sin confirmar y devuelve la lista final. */
+    commit() { if (input.value.trim()) add(input.value); return [...items]; }
+  };
+})();
+
 const photo = createPhotoPicker({
   preview: $("#foto-preview"), input: $("#foto-input"), zoom: $("#foto-zoom"), zoomWrap: $("#foto-zoom-wrap"), removeBtn: $("#btn-foto-quitar"),
   onError: (m) => toast(m, { type: "error" })
@@ -1064,7 +1135,7 @@ async function openForm(id) {
   $("#specialties").value = p?.sintomas || "";
   setChecks("mod", p?.modalidades); setChecks("pub", p?.atencion); setChecks("fmt", p?.terapias); setChecks("ext", p?.extras);
   $("#horarios").value = p?.horarios || "";
-  $("#obras").value = p?.obras.join(", ") || "";
+  obrasField.set(p?.obras || []);
   $("#precio").value = p?.precio || "";
   $("#whatsapp").value = p ? (p.whatsapp ? formatWhatsApp(p.whatsapp) : p.whatsappRaw) : "";
   $("#email-contacto").value = p?.email || (p ? "" : state.user.email || "");
@@ -1172,7 +1243,7 @@ $("#form-profesional").addEventListener("submit", async (e) => {
     terapias: getChecks("fmt"),
     extras: getChecks("ext"),
     horarios: $("#horarios").value.trim(),
-    obras_array: splitList($("#obras").value).slice(0, 30),
+    obras_array: obrasField.commit().slice(0, 30),
     precio: $("#precio").value.trim(),
     whatsapp: normalizeWhatsApp($("#whatsapp").value),
     email: safeEmail($("#email-contacto").value) || "",
@@ -1325,7 +1396,7 @@ function renderGuia() {
   // Resultado: arma los filtros y, si no hay nadie, los va aflojando.
   const r = GUIA_RESULT[guiaAns.que] || GUIA_RESULT.nose;
   const para = guiaAns.para;
-  const base = { q: "", cat: "", mod: "", pub: "", fmt: "", loc: "", extra: "" };
+  const base = { q: "", cat: "", mod: "", pub: "", fmt: "", loc: "", obra: "", extra: "" };
   const intentos = [
     { ...base, cat: r.cat, q: r.q, pub: ["ninos", "adolescentes", "adultos", "terceraEdad"].includes(para) ? para : "", fmt: ["pareja", "familia"].includes(para) ? para : "", mod: guiaAns.como || "" },
   ];
@@ -1359,11 +1430,11 @@ $("#guia-body").addEventListener("click", (e) => {
   if (e.target.closest("[data-guia-restart]")) { guiaStep = 0; guiaAns = {}; renderGuia(); return; }
   if (e.target.closest("[data-guia-ver]")) {
     const f = JSON.parse($("#guia-body").dataset.filters || "{}");
-    state.filters = { q: "", cat: "", mod: "", pub: "", fmt: "", loc: "", extra: "", ...f };
+    state.filters = { q: "", cat: "", mod: "", pub: "", fmt: "", loc: "", obra: "", extra: "", ...f };
     $("#input-search").value = state.filters.q; $("#btn-clear-search").hidden = !state.filters.q;
     $("#f-categoria").value = state.filters.cat; $("#f-modalidad").value = state.filters.mod;
     $("#f-publico").value = state.filters.pub; $("#f-formato").value = state.filters.fmt;
-    $("#f-localidad").value = ""; $("#f-extra").value = "";
+    $("#f-localidad").value = ""; $("#f-obra").value = ""; $("#f-extra").value = "";
     closeDialog($("#dlg-guia"));
     render();
     setTimeout(() => $("#resultados").scrollIntoView({ behavior: "smooth", block: "start" }), 250);

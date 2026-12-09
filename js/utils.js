@@ -2,6 +2,7 @@
 // Utilidades puras (sin DOM ni Firebase) — fáciles de testear
 // ============================================================
 import { CATEGORIAS, LOCALIDADES } from "./config.js";
+import { OBRAS } from "./obras.js";
 
 /** Escapa texto para insertarlo en HTML (contenido y atributos). */
 export function esc(value) {
@@ -194,6 +195,39 @@ export function avatarHTML(p, cls = "") {
   return `<div class="avatar${cls ? " " + cls : ""}${p.foto ? " has-foto" : ""}" style="background:${avatarColor(p.id)}" aria-hidden="true"><span>${esc(initials(p.nombre))}</span>${img}</div>`;
 }
 
+/** Clave para comparar obras sociales: sin tildes, puntos, guiones ni espacios ("A.P.R.O.S.S." = "apross"). */
+const obraKey = (s) => fold(s).replace(/[^a-z0-9]/g, "");
+const OBRA_INDEX = new Map();
+for (const o of OBRAS) for (const k of [o.n, ...o.a]) OBRA_INDEX.set(obraKey(k), o.n);
+
+/** Nombre unificado de una obra social ("apross" → "APROSS"); si no la conocemos, la deja como vino. */
+export function canonObra(s) {
+  const t = String(s ?? "").replace(/\s+/g, " ").trim();
+  if (!t) return "";
+  return OBRA_INDEX.get(obraKey(t)) || t.charAt(0).toUpperCase() + t.slice(1);
+}
+
+/** Lista sin repetidos y con nombres unificados. */
+export function canonObras(list) {
+  const out = [], seen = new Set();
+  for (const o of list) { const c = canonObra(o); const k = obraKey(c); if (c && !seen.has(k)) { seen.add(k); out.push(c); } }
+  return out;
+}
+
+/** Sugerencias para lo que se está escribiendo (primero las que empiezan igual). */
+export function suggestObras(q, exclude = [], max = 8) {
+  const k = obraKey(q); if (!k) return [];
+  const ex = new Set(exclude.map(obraKey));
+  const score = (o) => {
+    const keys = [o.n, ...o.a, o.d].map(obraKey);
+    if (keys.slice(0, -1).some((x) => x.startsWith(k))) return 0;
+    if (keys.some((x) => x.includes(k))) return 1;
+    return -1;
+  };
+  return OBRAS.filter((o) => !ex.has(obraKey(o.n))).map((o) => [score(o), o]).filter(([sc]) => sc >= 0)
+    .sort((a, b) => a[0] - b[0]).slice(0, max).map(([, o]) => o);
+}
+
 /** "Lic. Nicolás Bongiorno" → "nicolas-bongiorno" */
 export function slugify(name) {
   return fold(String(name ?? "").replace(/^(lic|dr|dra|mg|psic|prof)\.?\s+/i, ""))
@@ -213,7 +247,7 @@ export function normalizeProfesional(id, raw) {
         online: modStr.includes("online") || modStr.includes("ambas"),
         domicilio: modStr.includes("domicilio")
       };
-  const obras = Array.isArray(r.obras_array) ? r.obras_array : splitList(r.obras);
+  const obras = canonObras(Array.isArray(r.obras_array) ? r.obras_array : splitList(r.obras));
   const legacyDirs = Array.isArray(r.direcciones_array) ? r.direcciones_array : splitList(r.direcciones, "\n");
   const legacyCoords = validCoords(r.coordenadas);
   let lugares = Array.isArray(r.lugares) && r.lugares.length
@@ -334,6 +368,7 @@ export function filterProfesionales(list, f) {
     if (f.pub && !p.atencion[f.pub]) return false;
     if (f.fmt && !p.terapias[f.fmt]) return false;
     if (f.loc && !p.localidades.some((l) => fold(l) === fold(f.loc))) return false;
+    if (f.obra && !p.obras.some((o) => obraKey(o) === obraKey(f.obra))) return false;
     if (f.extra === "turnos") { if (!p.aceptaNuevos) return false; }
     else if (f.extra && !p.extras[f.extra]) return false;
     return tokens.every((t) => p._haystack.includes(t));

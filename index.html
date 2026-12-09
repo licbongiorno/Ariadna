@@ -197,6 +197,12 @@
               </select>
             </div>
             <div class="filter">
+              <label for="f-obra">Obra social</label>
+              <select id="f-obra" data-filter="obra">
+                <option value="">Todas</option>
+              </select>
+            </div>
+            <div class="filter">
               <label for="f-extra">Más opciones</label>
               <select id="f-extra" data-filter="extra">
                 <option value="">Todas</option>
@@ -535,7 +541,26 @@
           <input id="horarios" maxlength="120" placeholder="Ej: Lunes a viernes de 9 a 19 · Sábados por la mañana">
         </div>
         <div class="row">
-          <div class="field"><label for="obras">Obras sociales / prepagas</label><input id="obras" maxlength="240" placeholder="Separadas por coma: Apross, OSDE, Particular…"></div>
+          <div class="field obras-field">
+            <label for="obras-input">Obras sociales / prepagas</label>
+            <input type="hidden" id="obras">
+            <div class="obras-box">
+              <ul class="obras-chips" id="obras-chips" aria-label="Obras sociales elegidas"></ul>
+              <div class="ac obras-ac">
+                <input id="obras-input" maxlength="60" placeholder="Escribí y elegí: Apross, OSDE, Particular…" autocomplete="off"
+                  role="combobox" aria-autocomplete="list" aria-expanded="false" aria-controls="obras-sug" aria-describedby="obras-hint">
+                <ul class="ac__list" id="obras-sug" role="listbox" hidden></ul>
+              </div>
+            </div>
+            <div class="obras-quick" aria-label="Las más comunes">
+              <button type="button" class="chip" data-obra="Particular">+ Particular</button>
+              <button type="button" class="chip" data-obra="APROSS">+ APROSS</button>
+              <button type="button" class="chip" data-obra="PAMI">+ PAMI</button>
+              <button type="button" class="chip" data-obra="OSDE">+ OSDE</button>
+              <button type="button" class="chip" data-obra="Reintegro">+ Reintegro</button>
+            </div>
+            <small class="field__hint" id="obras-hint">Elegí de la lista o escribí otra y tocá Enter. Hasta 30.</small>
+          </div>
           <div class="field"><label for="precio">Valor de la sesión</label><input id="precio" maxlength="60" placeholder="Ej: $20.000 · A convenir · Consultar"></div>
         </div>
       </fieldset>
