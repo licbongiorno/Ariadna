@@ -1,0 +1,9 @@
+{
+  "name": "ariadna",
+  "private": true,
+  "type": "module",
+  "description": "Ariadna · Red de Salud Mental Paravachasca (sitio estático + funciones de Vercel para perfiles públicos)",
+  "dependencies": {
+    "@vercel/og": "0.8.5"
+  }
+}

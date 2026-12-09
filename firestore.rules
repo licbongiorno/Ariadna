@@ -15,6 +15,19 @@ service cloud.firestore {
     function str(v, min, max) { return v is string && v.size() >= min && v.size() <= max; }
     function optStr(d, k, max) { return !(k in d) || (d[k] is string && d[k].size() <= max); }
     function boolMap(m) { return m is map && m.keys().hasOnly(['ninos','adolescentes','adultos','terceraEdad','individual','pareja','familia','grupal','presencial','online','domicilio','primeraSinCargo','valorSocial','factura','accesible','lsa']); }
+    function optNum(m, k) { return !(k in m) || m[k] == null || m[k] is number; }
+    function validLugar(l) {
+      return l is map && l.keys().hasOnly(['nombre','direccion','localidad','lat','lng'])
+        && optStr(l, 'nombre', 60) && optStr(l, 'direccion', 160) && optStr(l, 'localidad', 60)
+        && optNum(l, 'lat') && optNum(l, 'lng');
+    }
+    // Hasta 3 lugares de atención (las reglas no recorren listas: se revisa cada posición)
+    function validLugares(d) {
+      return !('lugares' in d) || (d.lugares is list && d.lugares.size() <= 3
+        && (d.lugares.size() < 1 || validLugar(d.lugares[0]))
+        && (d.lugares.size() < 2 || validLugar(d.lugares[1]))
+        && (d.lugares.size() < 3 || validLugar(d.lugares[2])));
+    }
     function counter(d, k) { return !(k in d) || (d[k] is int && d[k] >= 0); }
 
     function validProfesional(d) {
@@ -22,7 +35,7 @@ service cloud.firestore {
           'uid','nombre','matricula','categoria','profesionAfin','terapia','sintomas',
           'modalidades','modalidad','atencion','terapias','extras','horarios','obras_array','precio',
           'whatsapp','email','instagram','web','linkedin','facebook',
-          'localidad','direcciones_array','coordenadas','sobreMi',
+          'localidad','direcciones_array','coordenadas','lugares','googleMaps','sobreMi',
           'activo','verificado','createdAt','updatedAt'])
         && str(d.nombre, 2, 80)
         && str(d.matricula, 1, 40)
@@ -34,6 +47,7 @@ service cloud.firestore {
         && optStr(d, 'precio', 60) && optStr(d, 'email', 100) && optStr(d, 'instagram', 220)
         && optStr(d, 'web', 220) && optStr(d, 'linkedin', 220) && optStr(d, 'facebook', 220)
         && optStr(d, 'localidad', 60) && optStr(d, 'sobreMi', 1200) && optStr(d, 'horarios', 120)
+        && optStr(d, 'googleMaps', 300) && validLugares(d)
         && (!('extras' in d) || boolMap(d.extras))
         && (!('obras_array' in d) || (d.obras_array is list && d.obras_array.size() <= 30))
         && (!('direcciones_array' in d) || (d.direcciones_array is list && d.direcciones_array.size() <= 3))

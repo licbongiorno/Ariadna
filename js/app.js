@@ -5,9 +5,12 @@ import { firebaseConfig, FIREBASE_VERSION, CATEGORIAS, LOCALIDADES, LS, MAP_CENT
 import {
   esc, fold, normalizeWhatsApp, formatWhatsApp, whatsappLink, safeUrl, safeEmail, initials, avatarColor,
   distanceKm, debounce, splitList, normalizeProfesional, modalidadLabel, modalidadLegacy, edadesLabel,
-  formatosLabel, filterProfesionales, sortProfesionales, EXTRAS, EXTRAS_KEYS, completitud
+  formatosLabel, filterProfesionales, sortProfesionales, EXTRAS, EXTRAS_KEYS, completitud,
+  detectLocalidad, safeGoogleMaps, profilePath, nearestKm
 } from "./utils.js";
 import { loadLeaflet, createMap, terracottaIcon, geocode } from "./map.js";
+import { attachAutocomplete, reverse } from "./places.js";
+import { renderShare } from "./share.js";
 
 const FB = `https://www.gstatic.com/firebasejs/${FIREBASE_VERSION}`;
 const $ = (sel, root = document) => root.querySelector(sel);
@@ -263,7 +266,8 @@ function cardHTML(p, i) {
   const mods = modalidadLabel(p.modalidades);
   const edades = edadesLabel(p.atencion);
   const wa = whatsappLink(p.whatsapp, { nombreProf: p.nombre, nombrePaciente: state.prefs.nombre, mensaje: state.prefs.mensaje });
-  const dist = state.sort === "near" && state.here && p.coords ? `<span class="distance">a ${distanceKm(state.here, p.coords).toFixed(1).replace(".", ",")} km</span>` : "";
+  const km = state.sort === "near" && state.here ? nearestKm(state.here, p) : 1e9;
+  const dist = km < 1e8 ? `<span class="distance">a ${km.toFixed(1).replace(".", ",")} km</span>` : "";
   const obras = p.obras.slice(0, 3).map((o) => `<span class="tag">${esc(o)}</span>`).join("") + (p.obras.length > 3 ? `<span class="tag">+${p.obras.length - 3}</span>` : "");
   return `<article class="card" style="animation-delay:${Math.min(i, 12) * 40}ms">
     <div class="card__head">
@@ -271,14 +275,14 @@ function cardHTML(p, i) {
       <div>
         <span class="card__cat">${esc(p.categoriaLabel)}</span>
         ${p.verificado ? `<span class="badge badge--ok" title="Matrícula verificada por Ariadna"><svg class="i"><use href="#i-check"/></svg>Verificada</span>` : ""}
-        <h3 class="card__name"><a href="?id=${encodeURIComponent(p.id)}" data-open="${esc(p.id)}">${esc(p.nombre)}</a></h3>
+        <h3 class="card__name"><a href="${esc(profilePath(p))}" data-open="${esc(p.id)}">${esc(p.nombre)}</a></h3>
         ${dist}
       </div>
     </div>
     <div class="card__meta">
       ${p.terapia ? `<div class="meta-line"><span><b>Enfoque:</b> ${esc(p.terapia)}</span></div>` : ""}
       ${edades.length ? `<div class="meta-line"><span><b>Atiende:</b> ${esc(edades.join(", "))}</span></div>` : ""}
-      ${p.localidad ? `<div class="meta-line"><svg class="i" aria-hidden="true"><use href="#i-pin"/></svg><span>${esc(p.localidad)}</span></div>` : ""}
+      ${p.localidades.length ? `<div class="meta-line"><svg class="i" aria-hidden="true"><use href="#i-pin"/></svg><span>${esc(p.localidades.join(" · "))}</span></div>` : ""}
     </div>
     ${extrasCard(p)}
     <div class="tags">${mods.map((m) => `<span class="tag tag--mod">${m}</span>`).join("")}${obras}</div>
@@ -309,7 +313,6 @@ function openFicha(id, { replace = false } = {}) {
   const wa = whatsappLink(p.whatsapp, { nombreProf: p.nombre, nombrePaciente: state.prefs.nombre, mensaje: state.prefs.mensaje });
   const mods = modalidadLabel(p.modalidades), edades = edadesLabel(p.atencion), formatos = formatosLabel(p.terapias);
   const saved = state.saved.has(p.id);
-  const dest = p.coords ? `${p.coords.lat},${p.coords.lng}` : (p.direcciones[0] ? encodeURIComponent(`${p.direcciones[0]}, ${p.localidad || "Paravachasca"}, Córdoba, Argentina`) : "");
   const links = [
     p.instagram && ["instagram", "Instagram", p.instagram],
     p.web && ["globe", "Sitio web", p.web],
@@ -348,10 +351,10 @@ function openFicha(id, { replace = false } = {}) {
     ${p.sintomas ? `<section><h3>Temáticas</h3><div class="tags">${splitList(p.sintomas).map((s) => `<span class="tag">${esc(s)}</span>`).join("")}</div></section>` : ""}
     ${p.obras.length ? `<section><h3>Obras sociales / prepagas</h3><div class="tags">${p.obras.map((o) => `<span class="tag">${esc(o)}</span>`).join("")}</div></section>` : ""}
 
-    ${(p.direcciones.length || p.localidad) ? `<section><h3>Dónde atiende</h3>
-      ${p.direcciones.map((d) => `<p class="meta-line"><svg class="i" aria-hidden="true"><use href="#i-pin"/></svg><span>${esc(d)}</span></p>`).join("")}
-      ${p.localidad ? `<p>${esc(p.localidad)}</p>` : ""}
-      ${dest ? `<p style="margin-top:.5rem"><a class="btn btn-outline btn-sm" href="https://www.google.com/maps/dir/?api=1&destination=${dest}" target="_blank" rel="noopener">Cómo llegar</a></p>` : ""}
+    ${p.lugares.length || p.googleMaps ? `<section><h3>${p.lugares.length > 1 ? "Dónde atiende" : "Dónde atiende"}</h3>
+      <div class="lugares-ficha">${p.lugares.map((l, i) => lugarHTML(l, i, p.lugares.length)).join("")}</div>
+      ${p.lugares.some((l) => l.coords) ? `<div id="ficha-map" class="map map--ficha" aria-label="Mapa de los lugares de atención"></div>` : ""}
+      ${p.googleMaps ? `<p class="ficha__google"><a class="btn btn-outline btn-sm" href="${esc(p.googleMaps)}" target="_blank" rel="noopener nofollow"><svg class="i" aria-hidden="true"><use href="#i-google"/></svg>Ver ficha y reseñas en Google</a></p>` : ""}
     </section>` : ""}
 
     ${links.length ? `<section><h3>Más información</h3><div class="ficha__links">${links.map(([ic, label, href]) =>
@@ -380,6 +383,7 @@ function openFicha(id, { replace = false } = {}) {
 
   document.title = `${p.nombre} · ${p.categoriaLabel} · Ariadna`;
   setStructuredData(p);
+  fichaMap(p);
   if (!canEdit) bump(p.id, "vistas");
   const dlg = $("#dlg-ficha");
   const url = `${location.pathname}?id=${encodeURIComponent(p.id)}`;
@@ -388,12 +392,46 @@ function openFicha(id, { replace = false } = {}) {
   else openDialog(dlg, url);
 }
 
+function lugarHTML(l, i, total) {
+  const q = l.coords ? `${l.coords.lat},${l.coords.lng}` : encodeURIComponent([l.nombre, l.direccion, l.localidad, "Córdoba, Argentina"].filter(Boolean).join(", "));
+  const canNav = l.coords || l.direccion;
+  return `<div class="lugar-ficha">
+    <div class="lugar-ficha__txt">
+      ${total > 1 ? `<span class="lugar__num" aria-hidden="true">${i + 1}</span>` : `<svg class="i" aria-hidden="true"><use href="#i-pin"/></svg>`}
+      <div>
+        ${l.nombre ? `<strong>${esc(l.nombre)}</strong>` : ""}
+        ${l.direccion ? `<span>${esc(l.direccion)}</span>` : ""}
+        ${l.localidad ? `<small>${esc(l.localidad)}</small>` : ""}
+      </div>
+    </div>
+    ${canNav ? `<div class="lugar-ficha__nav">
+      <a class="btn btn-outline btn-sm" href="https://www.google.com/maps/dir/?api=1&destination=${q}" target="_blank" rel="noopener">Cómo llegar</a>
+      ${l.coords ? `<a class="btn btn-ghost btn-sm" href="https://waze.com/ul?ll=${l.coords.lat},${l.coords.lng}&navigate=yes" target="_blank" rel="noopener">Waze</a>` : ""}
+    </div>` : ""}
+  </div>`;
+}
+
+let fichaMapInst = null;
+async function fichaMap(p) {
+  fichaMapInst?.remove(); fichaMapInst = null;
+  const el = $("#ficha-map"); if (!el) return;
+  try {
+    const L = await loadLeaflet();
+    if (!el.isConnected) return;
+    fichaMapInst = createMap(L, el, { zoom: 14 });
+    const pts = p.lugares.filter((l) => l.coords).map((l) => [l.coords.lat, l.coords.lng]);
+    p.lugares.forEach((l) => { if (l.coords) L.marker([l.coords.lat, l.coords.lng], { icon: terracottaIcon(L), title: l.nombre || l.direccion }).addTo(fichaMapInst); });
+    if (pts.length > 1) fichaMapInst.fitBounds(pts, { padding: [30, 30], maxZoom: 15 }); else fichaMapInst.setView(pts[0], 15);
+    setTimeout(() => fichaMapInst?.invalidateSize(), 200);
+  } catch { el.remove(); }
+}
+
 /** Datos estructurados (schema.org) para buscadores. */
 function setStructuredData(p) {
   $("#ld-prof")?.remove();
   const ld = {
     "@context": "https://schema.org", "@type": "Person", name: p.nombre, jobTitle: p.categoriaLabel,
-    url: `${location.origin}${location.pathname}?id=${encodeURIComponent(p.id)}`,
+    url: location.origin + profilePath(p),
     knowsAbout: splitList(p.sintomas), description: p.sobreMi.slice(0, 300) || undefined,
     address: p.localidad ? { "@type": "PostalAddress", addressLocality: p.localidad, addressRegion: "Córdoba", addressCountry: "AR" } : undefined
   };
@@ -458,16 +496,12 @@ $("#form-prefs").addEventListener("submit", (e) => {
 // ------------------------------------------------------------
 // Compartir
 // ------------------------------------------------------------
-async function shareProf(id) {
+function shareProf(id) {
   const p = findProf(id); if (!p) return;
-  const url = `${location.origin}${location.pathname}?id=${encodeURIComponent(id)}`;
-  const text = `${p.nombre} (${p.categoriaLabel}) en Ariadna, Red de Salud Mental Paravachasca`;
-  if (navigator.share) {
-    try { await navigator.share({ title: "Ariadna", text, url }); } catch { /* cancelado */ }
-    return;
-  }
-  try { await navigator.clipboard.writeText(url); toast("Enlace copiado"); }
-  catch { prompt("Copiá el enlace:", url); }
+  const isOwner = !!state.user && state.user.uid === p.uid;
+  $("#share-title").textContent = isOwner ? "Compartí tu perfil" : "Compartir perfil";
+  renderShare($("#share-body"), p, { isOwner, toast });
+  openDialog($("#dlg-share"));
 }
 
 // ------------------------------------------------------------
@@ -501,12 +535,12 @@ function renderMapMarkers(list) {
   const L = window.L, icon = terracottaIcon(L);
   markersLayer.clearLayers();
   const pts = [];
-  list.filter((p) => p.coords).forEach((p) => {
-    pts.push([p.coords.lat, p.coords.lng]);
-    L.marker([p.coords.lat, p.coords.lng], { icon, title: p.nombre, alt: p.nombre })
-      .bindPopup(`<div class="map-pop"><span>${esc(p.categoriaLabel)}</span><strong>${esc(p.nombre)}</strong>${p.localidad ? `<small>${esc(p.localidad)}</small>` : ""}<button type="button" class="btn btn-primary btn-sm" data-open="${esc(p.id)}">Ver ficha</button></div>`)
+  list.forEach((p) => p.lugares.filter((l) => l.coords).forEach((l) => {
+    pts.push([l.coords.lat, l.coords.lng]);
+    L.marker([l.coords.lat, l.coords.lng], { icon, title: p.nombre, alt: p.nombre })
+      .bindPopup(`<div class="map-pop"><span>${esc(p.categoriaLabel)}</span><strong>${esc(p.nombre)}</strong>${l.nombre || l.localidad ? `<small>${esc([l.nombre, l.localidad].filter(Boolean).join(" · "))}</small>` : ""}<button type="button" class="btn btn-primary btn-sm" data-open="${esc(p.id)}">Ver ficha</button></div>`)
       .addTo(markersLayer);
-  });
+  }));
   if (state.here) pts.push([state.here.lat, state.here.lng]);
   if (pts.length > 1) bigMap.fitBounds(pts, { padding: [40, 40], maxZoom: 14 });
   else if (pts.length === 1) bigMap.setView(pts[0], 14);
@@ -549,7 +583,7 @@ function populateCategorias() {
 function populateLocalidades() {
   const sel = $("#f-localidad"), current = state.filters.loc;
   const counts = new Map();
-  state.all.filter((p) => p.activo && p.localidad).forEach((p) => counts.set(p.localidad, (counts.get(p.localidad) || 0) + 1));
+  state.all.filter((p) => p.activo).forEach((p) => p.localidades.forEach((l) => counts.set(l, (counts.get(l) || 0) + 1)));
   const locs = [...counts.keys()].sort((a, b) => a.localeCompare(b, "es"));
   sel.innerHTML = `<option value="">Todo el valle</option>` + locs.map((l) => `<option value="${esc(l)}">${esc(l)} (${counts.get(l)})</option>`).join("");
   sel.value = locs.includes(current) ? current : "";
@@ -738,14 +772,25 @@ function renderPanel() {
             <button type="button" class="btn btn-outline btn-sm" data-open="${esc(p.id)}">Ver</button>
             <button type="button" class="btn btn-primary btn-sm" data-edit="${esc(p.id)}">Editar</button>
             <button type="button" class="btn btn-outline btn-sm" data-toggle-activo="${esc(p.id)}">${p.activo ? "Pausar" : "Reactivar"}</button>
+            <button type="button" class="btn btn-outline btn-sm" data-share="${esc(p.id)}"><svg class="i" aria-hidden="true"><use href="#i-qr"/></svg>Compartir y QR</button>
           </div>
         </div>
+        <p class="panel-link"><span>Tu página:</span> <a href="${esc(profilePath(p))}" target="_blank" rel="noopener">${esc(location.host + profilePath(p))}</a></p>
         <div class="stats" id="stats-${esc(p.id)}"><span><b>–</b> visitas a la ficha</span><span><b>–</b> contactos (WhatsApp o llamada)</span></div>
         <div class="meter" role="meter" aria-valuemin="0" aria-valuemax="100" aria-valuenow="${c.pct}" aria-label="Ficha completa al ${c.pct}%">
           <div class="meter__bar"><span style="width:${c.pct}%"></span></div><small>Ficha completa al <b>${c.pct}%</b></small>
         </div>
         ${c.tips.length ? `<details class="tips"><summary>Cómo mejorarla (${c.tips.length})</summary><ul>${c.tips.map((t) => `<li>${esc(t)}</li>`).join("")}</ul></details>` : ""}
       </div>`; }).join("") : `<p class="field__hint">Todavía no publicaste tu ficha.</p>`}</div>
+    ${mine.length ? `<details class="tips google-guide"><summary><svg class="i" aria-hidden="true"><use href="#i-google"/></svg> Cómo aparecer en Google</summary>
+      <ol>
+        <li><b>Tu página en Ariadna ya es pública</b> y Google la encuentra sola (puede tardar unos días). Aparece al buscar tu nombre, tu profesión o tu localidad.</li>
+        <li><b>Creá o reclamá tu Perfil de Empresa en Google</b> (gratis) en <a href="https://www.google.com/business/" target="_blank" rel="noopener">google.com/business</a>: así salís en Google Maps con tu consultorio, horarios y reseñas.</li>
+        <li>En ese perfil, poné como <b>sitio web</b> tu link de Ariadna.</li>
+        <li>Pegá el link de tu ficha de Google Maps en tu ficha de Ariadna (sección “Dónde atendés”): mostramos “Ver reseñas en Google”.</li>
+        <li>Compartí tu link o tu QR en Instagram, WhatsApp y en el consultorio: cuantas más visitas, mejor posicionamiento.</li>
+      </ol>
+    </details>` : ""}
     <div class="panel-actions">
       <button type="button" class="btn btn-primary" data-new>${mine.length ? "Crear otra ficha" : "Crear mi ficha"}</button>
       <button type="button" class="btn btn-ghost" data-action="logout">Cerrar sesión</button>
@@ -808,10 +853,171 @@ async function dismissReport(id) {
 // ------------------------------------------------------------
 // Formulario de ficha
 // ------------------------------------------------------------
-let formMap = null, formMarker = null, geocodedFor = "";
+let formMap = null;
+const lugaresState = { list: [], active: 0, markers: [] };
+const emptyLugar = () => ({ nombre: "", direccion: "", localidad: "", coords: null, geocodedFor: "" });
 
 function setChecks(name, obj) { $$(`#form-profesional input[name="${name}"]`).forEach((i) => (i.checked = !!obj?.[i.value])); }
 function getChecks(name) { return Object.fromEntries($$(`#form-profesional input[name="${name}"]`).map((i) => [i.value, i.checked])); }
+
+function renderLugares() {
+  const box = $("#lugares");
+  box.innerHTML = lugaresState.list.map((l, i) => `
+    <div class="lugar${i === lugaresState.active ? " is-active" : ""}" data-lugar="${i}">
+      <div class="lugar__head">
+        <span class="lugar__num" aria-hidden="true">${i + 1}</span>
+        <strong>${lugaresState.list.length > 1 ? `Lugar ${i + 1}` : "Lugar de atención"}</strong>
+        <span class="lugar__state ${l.coords ? "is-ok" : ""}">${l.coords ? "✓ Ubicado en el mapa" : "Sin ubicar en el mapa"}</span>
+        ${lugaresState.list.length > 1 ? `<button type="button" class="btn btn-link btn-sm lugar__del" data-del-lugar="${i}" aria-label="Quitar el lugar ${i + 1}">Quitar</button>` : ""}
+      </div>
+      <div class="field">
+        <label for="lugar-dir-${i}">Dirección o nombre del lugar</label>
+        <input id="lugar-dir-${i}" class="lugar-dir" maxlength="160" placeholder="Ej: General Paz 985, Alta Gracia" value="${esc(l.direccion)}">
+      </div>
+      <div class="row">
+        <div class="field">
+          <label for="lugar-loc-${i}">Localidad</label>
+          <input id="lugar-loc-${i}" class="lugar-loc" list="dl-localidades" maxlength="60" placeholder="Se completa sola" value="${esc(l.localidad)}">
+        </div>
+        <div class="field">
+          <label for="lugar-nom-${i}">Nombre del espacio <span class="opt">(opcional)</span></label>
+          <input id="lugar-nom-${i}" class="lugar-nom" maxlength="60" placeholder="Ej: Casa Espiral" value="${esc(l.nombre)}">
+        </div>
+      </div>
+    </div>`).join("");
+  $("#btn-add-lugar").hidden = lugaresState.list.length >= 3;
+  lugaresState.list.forEach((l, i) => {
+    const dir = $(`#lugar-dir-${i}`);
+    attachAutocomplete(dir, {
+      near: () => lugaresState.list[i].coords ? { lat: lugaresState.list[i].coords.lat, lon: lugaresState.list[i].coords.lng } : null,
+      onPick: (pl) => {
+        const L = lugaresState.list[i];
+        L.direccion = pl.direccion; if (pl.localidad) L.localidad = pl.localidad;
+        if (pl.nombre && !L.nombre) L.nombre = pl.nombre;
+        L.coords = { lat: pl.lat, lng: pl.lng }; L.geocodedFor = L.direccion + L.localidad;
+        lugaresState.active = i;
+        renderLugares(); syncMarkers(true);
+        toast(pl.exacto ? "Listo: ubicamos el lugar en el mapa." : "Ubicamos la calle. Arrastrá el marcador hasta la puerta exacta.");
+      }
+    });
+  });
+}
+
+function readLugaresInputs() {
+  lugaresState.list.forEach((l, i) => {
+    const d = $(`#lugar-dir-${i}`), lo = $(`#lugar-loc-${i}`), n = $(`#lugar-nom-${i}`);
+    if (d) l.direccion = d.value.trim();
+    if (lo) l.localidad = lo.value.trim();
+    if (n) l.nombre = n.value.trim();
+  });
+}
+
+$("#lugares").addEventListener("focusin", (e) => {
+  const card = e.target.closest("[data-lugar]"); if (!card) return;
+  const i = +card.dataset.lugar;
+  if (i !== lugaresState.active) {
+    lugaresState.active = i;
+    $$(".lugar", $("#lugares")).forEach((c) => c.classList.toggle("is-active", +c.dataset.lugar === i));
+    syncMarkers(true, true);
+  }
+});
+$("#lugares").addEventListener("input", (e) => {
+  readLugaresInputs();
+  // Si la persona escribe la dirección a mano, intentamos detectar la localidad.
+  if (e.target.classList.contains("lugar-dir")) {
+    const i = +e.target.closest("[data-lugar]").dataset.lugar, l = lugaresState.list[i], loc = $(`#lugar-loc-${i}`);
+    const found = detectLocalidad(l.direccion);
+    if (found && !loc.value.trim()) { loc.value = found; l.localidad = found; }
+  }
+});
+$("#lugares").addEventListener("click", (e) => {
+  const del = e.target.closest("[data-del-lugar]"); if (!del) return;
+  readLugaresInputs();
+  lugaresState.list.splice(+del.dataset.delLugar, 1);
+  lugaresState.active = 0;
+  renderLugares(); syncMarkers(true);
+});
+$("#btn-add-lugar").addEventListener("click", () => {
+  readLugaresInputs();
+  if (lugaresState.list.length >= 3) return;
+  lugaresState.list.push(emptyLugar());
+  lugaresState.active = lugaresState.list.length - 1;
+  renderLugares(); syncMarkers(false);
+  $(`#lugar-dir-${lugaresState.active}`)?.focus();
+});
+
+$("#btn-mi-ubicacion").addEventListener("click", (e) => {
+  if (!navigator.geolocation) { toast("Tu dispositivo no permite compartir la ubicación.", { type: "error" }); return; }
+  const btn = e.currentTarget; btn.disabled = true;
+  navigator.geolocation.getCurrentPosition(async (pos) => {
+    readLugaresInputs();
+    const i = lugaresState.active, l = lugaresState.list[i];
+    l.coords = { lat: pos.coords.latitude, lng: pos.coords.longitude };
+    const pl = await reverse(l.coords.lat, l.coords.lng);
+    if (pl) {
+      if (!l.direccion) l.direccion = pl.direccion;
+      if (!l.localidad && pl.localidad) l.localidad = pl.localidad;
+    }
+    l.geocodedFor = l.direccion + l.localidad;
+    btn.disabled = false;
+    renderLugares(); syncMarkers(true);
+    toast(pl ? "Ubicación cargada. Revisá que la dirección sea correcta." : "Marcamos tu ubicación en el mapa. Completá la dirección.");
+  }, () => { btn.disabled = false; toast("No pudimos acceder a tu ubicación.", { type: "error" }); }, { enableHighAccuracy: true, timeout: 12000 });
+});
+
+async function initFormMap() {
+  try {
+    const L = await loadLeaflet();
+    if (!formMap) {
+      formMap = createMap(L, $("#form-map"), { zoom: 12 });
+      formMap.on("click", async (e) => {
+        readLugaresInputs();
+        const i = lugaresState.active, l = lugaresState.list[i];
+        if (!l) return;
+        l.coords = { lat: e.latlng.lat, lng: e.latlng.lng };
+        l.geocodedFor = l.direccion + l.localidad;
+        syncMarkers(false); updateLugarState(i);
+        if (!l.direccion || !l.localidad) {
+          const pl = await reverse(l.coords.lat, l.coords.lng);
+          if (pl) {
+            if (!l.direccion) { l.direccion = pl.direccion; const d = $(`#lugar-dir-${i}`); if (d) d.value = pl.direccion; }
+            if (!l.localidad && pl.localidad) { l.localidad = pl.localidad; const lo = $(`#lugar-loc-${i}`); if (lo) lo.value = pl.localidad; }
+            l.geocodedFor = l.direccion + l.localidad;
+          }
+        }
+      });
+    }
+    syncMarkers(true);
+    setTimeout(() => formMap.invalidateSize(), 120);
+  } catch { $("#form-map").textContent = "No se pudo cargar el mapa."; }
+}
+
+function updateLugarState(i) {
+  const st = $(`.lugar[data-lugar="${i}"] .lugar__state`);
+  if (st) { const ok = !!lugaresState.list[i]?.coords; st.textContent = ok ? "✓ Ubicado en el mapa" : "Sin ubicar en el mapa"; st.classList.toggle("is-ok", ok); }
+}
+
+function syncMarkers(fit, onlyFocus = false) {
+  const L = window.L; if (!L || !formMap) return;
+  if (!onlyFocus) {
+    lugaresState.markers.forEach((m) => m?.remove());
+    lugaresState.markers = lugaresState.list.map((l, i) => {
+      if (!l.coords) return null;
+      const m = L.marker([l.coords.lat, l.coords.lng], { draggable: true, icon: terracottaIcon(L), title: `Lugar ${i + 1}` }).addTo(formMap);
+      m.on("dragend", () => { const ll = m.getLatLng(); lugaresState.list[i].coords = { lat: ll.lat, lng: ll.lng }; lugaresState.list[i].geocodedFor = lugaresState.list[i].direccion + lugaresState.list[i].localidad; });
+      m.on("click", () => { lugaresState.active = i; $$(".lugar").forEach((c) => c.classList.toggle("is-active", +c.dataset.lugar === i)); });
+      return m;
+    });
+  }
+  lugaresState.markers.forEach((m, i) => m?.setOpacity(i === lugaresState.active ? 1 : 0.55));
+  if (!fit) return;
+  const act = lugaresState.list[lugaresState.active]?.coords;
+  if (act) formMap.setView([act.lat, act.lng], 16);
+  else {
+    const pts = lugaresState.list.filter((l) => l.coords).map((l) => [l.coords.lat, l.coords.lng]);
+    if (pts.length) formMap.fitBounds(pts, { padding: [30, 30], maxZoom: 15 }); else formMap.setView(MAP_CENTER, 12);
+  }
+}
 
 async function openForm(id) {
   if (!state.user) { openPanel(); return; }
@@ -837,53 +1043,18 @@ async function openForm(id) {
   $("#email-contacto").value = p?.email || (p ? "" : state.user.email || "");
   $("#instagram").value = p?.instagram || ""; $("#web").value = p?.web || "";
   $("#linkedin").value = p?.linkedin || ""; $("#facebook").value = p?.facebook || "";
-  $("#localidad").value = p?.localidad || "";
-  $("#direcciones").value = p?.direcciones.join(" · ") || "";
+  lugaresState.list = p?.lugares.length ? p.lugares.map((l) => ({ ...l, coords: l.coords ? { ...l.coords } : null, geocodedFor: l.coords ? l.direccion + l.localidad : "" })) : [emptyLugar()];
+  lugaresState.active = 0;
+  renderLugares();
+  $("#googleMaps").value = p?.googleMaps || "";
   $("#aboutMe").value = p?.sobreMi || "";
   $("#activo").checked = p ? p.activo : true;
   $("#acepto").checked = !!p;
-  $("#form-lat").value = p?.coords?.lat ?? ""; $("#form-lng").value = p?.coords?.lng ?? "";
-  geocodedFor = p?.coords ? ($("#direcciones").value + $("#localidad").value) : "";
   updateAfin(); updateWaPreview(); updateAboutCount();
   closeDialog($("#dlg-ficha"));
   openDialog($("#dlg-form"));
-  initFormMap(p?.coords || null);
+  initFormMap();
 }
-
-async function initFormMap(coords) {
-  try {
-    const L = await loadLeaflet();
-    if (!formMap) {
-      formMap = createMap(L, $("#form-map"), { zoom: 12 });
-      formMap.on("click", (e) => placeMarker(e.latlng.lat, e.latlng.lng));
-    }
-    if (formMarker) { formMarker.remove(); formMarker = null; }
-    if (coords) { placeMarker(coords.lat, coords.lng); formMap.setView([coords.lat, coords.lng], 16); }
-    else formMap.setView(MAP_CENTER, 12);
-    setTimeout(() => formMap.invalidateSize(), 120);
-  } catch { $("#form-map").textContent = "No se pudo cargar el mapa."; }
-}
-
-function placeMarker(lat, lng) {
-  const L = window.L;
-  if (formMarker) formMarker.setLatLng([lat, lng]);
-  else {
-    formMarker = L.marker([lat, lng], { draggable: true, icon: terracottaIcon(L) }).addTo(formMap);
-    formMarker.on("dragend", () => { const ll = formMarker.getLatLng(); $("#form-lat").value = ll.lat; $("#form-lng").value = ll.lng; });
-  }
-  $("#form-lat").value = lat; $("#form-lng").value = lng;
-}
-
-$("#btn-reset-map").addEventListener("click", () => { formMarker?.remove(); formMarker = null; $("#form-lat").value = ""; $("#form-lng").value = ""; });
-$("#btn-buscar-direccion").addEventListener("click", async (e) => {
-  const dir = $("#direcciones").value.trim(), loc = $("#localidad").value.trim();
-  if (!dir && !loc) { toast("Escribí la dirección o la localidad primero.", { type: "error" }); $("#direcciones").focus(); return; }
-  const btn = e.currentTarget; btn.disabled = true; btn.textContent = "Buscando…";
-  const c = await geocode(dir, loc);
-  btn.disabled = false; btn.textContent = "Ubicar dirección en el mapa";
-  if (c && formMap) { placeMarker(c.lat, c.lng); formMap.setView([c.lat, c.lng], 16); geocodedFor = dir + loc; toast("Ubicación encontrada. Podés arrastrar el marcador para ajustarla."); }
-  else toast("No la encontramos. Tocá el mapa para marcarla a mano.", { type: "error" });
-});
 
 function updateAfin() {
   const afin = $("#categoria").value === "Afín a la salud mental";
@@ -929,6 +1100,8 @@ function validateForm() {
     const v = $("#" + id).value.trim();
     if (v && !safeUrl(v, id)) { fieldError($("#" + id), "Link inválido."); errors.push($("#" + id)); }
   }
+  const gm = $("#googleMaps").value.trim();
+  if (gm && !safeGoogleMaps(gm)) { fieldError($("#googleMaps"), "Pegá un link de Google Maps (maps.app.goo.gl o google.com/maps)."); errors.push($("#googleMaps")); }
   if (!$("#acepto").checked) { fieldError($("#acepto"), "Necesitamos tu confirmación."); errors.push($("#acepto")); }
   if (errors.length) { errors[0].focus(); errors[0].scrollIntoView({ block: "center", behavior: "smooth" }); }
   return !errors.length;
@@ -942,11 +1115,17 @@ $("#form-profesional").addEventListener("submit", async (e) => {
 
   const id = $("#anuncio-id").value;
   const prev = id ? findProf(id) : null;
-  const dir = $("#direcciones").value.trim(), loc = $("#localidad").value.trim();
-  let coordenadas = null;
-  const lat = parseFloat($("#form-lat").value), lng = parseFloat($("#form-lng").value);
-  if (Number.isFinite(lat) && Number.isFinite(lng)) coordenadas = { lat, lng };
-  else if (dir && geocodedFor !== dir + loc) coordenadas = await geocode(dir, loc);
+  readLugaresInputs();
+  const lugares = [];
+  for (const l of lugaresState.list) {
+    if (!l.direccion && !l.localidad && !l.coords) continue;
+    let coords = l.coords;
+    // Escrita a mano sin elegir sugerencia: intentamos ubicarla igual.
+    if (l.direccion && (!coords || l.geocodedFor !== l.direccion + l.localidad) && !l.coords) coords = await geocode(l.direccion, l.localidad);
+    lugares.push({ nombre: l.nombre.slice(0, 60), direccion: l.direccion.slice(0, 160), localidad: (l.localidad || detectLocalidad(l.direccion)).slice(0, 60),
+      lat: coords ? +coords.lat.toFixed(6) : null, lng: coords ? +coords.lng.toFixed(6) : null });
+  }
+  const first = lugares.find((l) => l.lat != null);
 
   const modalidades = getChecks("mod");
   const categoria = $("#categoria").value;
@@ -972,9 +1151,12 @@ $("#form-profesional").addEventListener("submit", async (e) => {
     web: safeUrl($("#web").value) || "",
     linkedin: safeUrl($("#linkedin").value) || "",
     facebook: safeUrl($("#facebook").value, "facebook") || "",
-    localidad: loc,
-    direcciones_array: dir ? [dir] : [],
-    coordenadas,
+    lugares,
+    googleMaps: safeGoogleMaps($("#googleMaps").value) || "",
+    // Campos de compatibilidad (versiones anteriores y filtros)
+    localidad: lugares[0]?.localidad || "",
+    direcciones_array: lugares.map((l) => l.direccion).filter(Boolean),
+    coordenadas: first ? { lat: first.lat, lng: first.lng } : null,
     sobreMi: $("#aboutMe").value.trim(),
     activo: $("#activo").checked,
     verificado: prev?.verificado || false
@@ -1026,6 +1208,8 @@ function toDoc(p) {
     terapia: p.terapia, sintomas: p.sintomas, modalidades: p.modalidades, modalidad: modalidadLegacy(p.modalidades),
     atencion: p.atencion, terapias: p.terapias, extras: p.extras, horarios: p.horarios, obras_array: p.obras, precio: p.precio, whatsapp: p.whatsapp,
     email: p.email || "", instagram: p.instagram || "", web: p.web || "", linkedin: p.linkedin || "", facebook: p.facebook || "",
+    lugares: p.lugares.map((l) => ({ nombre: l.nombre, direccion: l.direccion, localidad: l.localidad, lat: l.coords?.lat ?? null, lng: l.coords?.lng ?? null })),
+    googleMaps: p.googleMaps || "",
     localidad: p.localidad, direcciones_array: p.direcciones.slice(0, 3), coordenadas: p.coords, sobreMi: p.sobreMi,
     activo: p.activo, verificado: p.verificado
   };
@@ -1141,7 +1325,12 @@ loadProfesionales().then(() => {
   const id = new URLSearchParams(location.search).get("id");
   const params = new URLSearchParams(location.search);
   if (params.get("vista") === "mapa") setView("map");
-  if (id) { if (findProf(id)) openFicha(id, { replace: true }); else history.replaceState({}, "", location.pathname); }
+  if (id) {
+    if (findProf(id)) {
+      openFicha(id, { replace: true });
+      if (params.get("reportar")) { $("#form-report").reset(); $("#report-id").value = id; openDialog($("#dlg-report")); }
+    } else history.replaceState({}, "", location.pathname);
+  }
   state.urlReady = true;
   // Restaurar la sesión del profesional en segundo plano (sin frenar la carga)
   const idle = window.requestIdleCallback || ((fn) => setTimeout(fn, 1200));

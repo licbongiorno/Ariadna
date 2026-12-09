@@ -1,4 +1,26 @@
 {
+  "cleanUrls": false,
+  "redirects": [
+    {
+      "source": "/node_modules/:path*",
+      "destination": "/",
+      "permanent": false
+    }
+  ],
+  "rewrites": [
+    {
+      "source": "/p/:path*",
+      "destination": "/api/perfil?path=:path*"
+    },
+    {
+      "source": "/og/:id",
+      "destination": "/api/og?id=:id"
+    },
+    {
+      "source": "/sitemap.xml",
+      "destination": "/api/sitemap"
+    }
+  ],
   "headers": [
     {
       "source": "/sw.js",

@@ -9,6 +9,9 @@ Sitio: https://ariadna-delta.vercel.app/
 ## Qué incluye
 
 - **Buscador inteligente**: todas las palabras, sin importar tildes ni mayúsculas, y con sinónimos ("niños" encuentra "infancia", "virtual" encuentra "online"). Filtros por profesión, modalidad, edad, formato y localidad, más atajos frecuentes (Ansiedad, Duelo, Apross…).
+- **Página pública de cada profesional** (`/p/nombre-apellido-ID`): la genera el servidor, **aparece en Google** (con datos estructurados `ProfilePage` y `sitemap.xml` automático) y al compartirla en WhatsApp o redes muestra una **imagen propia** con nombre, profesión y localidad.
+- **Compartir y QR**: WhatsApp, Facebook, X, Telegram, LinkedIn, email o copiar link; **código QR** con el logo y **tarjeta para imprimir o subir a historias**.
+- **Hasta 3 lugares de atención** por profesional, con **sugerencias automáticas de direcciones** mientras se escribe, localidad que se completa sola, "usar mi ubicación", marcador ajustable, "Cómo llegar" (Google Maps y Waze) y link a la **ficha de Google Maps** con reseñas.
 - **Vista mapa** con los consultorios y orden **"más cerca mío"** (la ubicación no se guarda en ningún lado).
 - **Orden aleatorio estable por defecto**: nadie queda siempre último por su apellido.
 - **Ficha completa** con link propio para compartir (`?id=…`), horarios, "1ª consulta sin cargo", "valor social", "emite factura", "consultorio accesible", "lengua de señas", botón **Llamar**, "Cómo llegar", redes y "Reportar".
@@ -30,7 +33,17 @@ css/styles.css         Estilos (paleta salvia, crema y terracota)
 js/config.js           Firebase, profesiones, localidades
 js/utils.js            Lógica pura: búsqueda, WhatsApp, URLs seguras, compatibilidad de datos
 js/map.js              Leaflet bajo demanda y geocodificación
+js/places.js           Sugerencias de direcciones (Photon / OpenStreetMap)
+js/share.js            Compartir, código QR y tarjeta imprimible
+js/vendor/qrcode.mjs   Generador de QR (qrcode-generator, MIT, Kazuhiko Arase)
 js/app.js              Interfaz y flujo de la aplicación
+css/perfil.css         Estilos de la página pública de perfil
+api/perfil.js          Página pública /p/… (función de Vercel)
+api/og.js              Imagen para compartir /og/ID.png (@vercel/og)
+api/sitemap.js         /sitemap.xml con todos los perfiles activos
+api/_lib/              Lectura de Firestore por REST y plantilla del perfil
+api/_fonts/            Tipografías DM Serif Display y DM Sans (licencia OFL)
+package.json           Sólo para las funciones de Vercel (@vercel/og)
 sw.js                  Service worker (offline / instalación)
 manifest.webmanifest   Datos de la app instalable
 icons/                 Logo, íconos, imagen para redes (og-image.png)
@@ -38,7 +51,7 @@ firestore.rules        Reglas de seguridad de la base de datos
 vercel.json            Encabezados de seguridad y caché
 ```
 
-No hay paso de compilación: es HTML, CSS y JavaScript estándar. Para probar localmente:
+No hay paso de compilación: es HTML, CSS y JavaScript estándar. Las páginas `/p/…`, `/og/…` y `/sitemap.xml` son funciones de Vercel (carpeta `api/`) que Vercel publica solas. Para probar sólo el buscador localmente:
 
 ```bash
 python3 -m http.server 8080
@@ -65,7 +78,12 @@ Firebase → **Authentication** → **Settings** → **Authorized domains**: agr
 
 En Firestore crear la colección `admins` con un documento cuyo **ID sea el UID** de la persona (se ve en Authentication → Users). El contenido puede ser cualquier cosa, por ejemplo `{ nombre: "Admin" }`. No hay correos ni contraseñas en el código.
 
-### 4. Datos de la versión anterior
+### 4. Aparecer en Google
+
+- Entrar a [Google Search Console](https://search.google.com/search-console), agregar la propiedad `https://ariadna-delta.vercel.app/` (verificación por etiqueta HTML o archivo) y enviar el sitemap `https://ariadna-delta.vercel.app/sitemap.xml`. El sitemap se actualiza solo con cada ficha nueva.
+- Cada profesional puede, además, crear o reclamar su **Perfil de Empresa de Google** (google.com/business), poner su link de Ariadna como sitio web y pegar el link de Google Maps en su ficha. El panel "Mi espacio" lo explica paso a paso.
+
+### 5. Datos de la versión anterior
 
 - Las fichas existentes **siguen funcionando** sin migración (se leen los campos viejos `modalidad`, `obras`, `direcciones`, etc.). Al editarlas se guardan en el formato nuevo.
 - La colección `users` de la versión anterior guardaba nombre y **motivo de consulta** de pacientes en la nube. Son datos de salud sensibles (Ley 25.326): la nueva versión ya no los usa y se recomienda **borrar esa colección**.

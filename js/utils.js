@@ -116,6 +116,7 @@ export function splitList(str, sep = ",") {
 function toMillis(ts) {
   if (!ts) return 0;
   if (typeof ts === "number") return ts;
+  if (typeof ts === "string") return Date.parse(ts) || 0;
   if (typeof ts.toMillis === "function") return ts.toMillis();
   if (typeof ts.seconds === "number") return ts.seconds * 1000;
   return 0;
@@ -154,6 +155,45 @@ export const EXTRAS_KEYS = EXTRAS.map(([k]) => k);
  * Convierte un documento de Firestore (formato viejo o nuevo) al modelo que usa la UI.
  * Es tolerante: los anuncios cargados con versiones anteriores siguen funcionando.
  */
+function validCoords(c) {
+  const lat = +c?.lat, lng = +c?.lng;
+  return c && c.lat != null && c.lng != null && Number.isFinite(lat) && Number.isFinite(lng) && Math.abs(lat) <= 90 && Math.abs(lng) <= 180 ? { lat, lng } : null;
+}
+
+/** Detecta una localidad conocida del valle dentro de un texto. */
+export function detectLocalidad(text) {
+  const t = fold(text);
+  if (!t) return "";
+  return [...LOCALIDADES].sort((a, b) => b.length - a.length).find((l) => t.includes(fold(l))) || "";
+}
+
+/** Distancia (km) al lugar de atención más cercano; 1e9 si no tiene ubicación. */
+export function nearestKm(here, p) {
+  const ds = (p.lugares || []).filter((l) => l.coords).map((l) => distanceKm(here, l.coords));
+  return ds.length ? Math.min(...ds) : 1e9;
+}
+
+/** Sólo acepta links de Google Maps / Perfil de Empresa. */
+export function safeGoogleMaps(v) {
+  const u = safeUrl(v);
+  if (!u) return "";
+  try {
+    const h = new URL(u).hostname.replace(/^www\./, "");
+    const ok = h === "maps.app.goo.gl" || h === "goo.gl" || h === "g.page" || h === "share.google" || h === "g.co" ||
+      ((/^google\.[a-z.]+$/.test(h) || /^maps\.google\.[a-z.]+$/.test(h)) && /\/maps|[?&](cid|q)=|\/search/.test(u));
+    return ok ? u : "";
+  } catch { return ""; }
+}
+
+/** "Lic. Nicolás Bongiorno" → "nicolas-bongiorno" */
+export function slugify(name) {
+  return fold(String(name ?? "").replace(/^(lic|dr|dra|mg|psic|prof)\.?\s+/i, ""))
+    .replace(/[^a-z0-9]+/g, "-").replace(/^-+|-+$/g, "").slice(0, 60) || "perfil";
+}
+
+/** Link público y permanente de un perfil: /p/nombre-apellido-ID */
+export function profilePath(p) { return `/p/${slugify(p.nombre)}-${p.id}`; }
+
 export function normalizeProfesional(id, raw) {
   const r = raw || {};
   const modStr = fold(r.modalidad);
@@ -165,14 +205,23 @@ export function normalizeProfesional(id, raw) {
         domicilio: modStr.includes("domicilio")
       };
   const obras = Array.isArray(r.obras_array) ? r.obras_array : splitList(r.obras);
-  const direcciones = Array.isArray(r.direcciones_array) ? r.direcciones_array : splitList(r.direcciones, "\n");
-  let localidad = String(r.localidad ?? "").trim();
-  if (!localidad) {
-    const dirs = fold(direcciones.join(" "));
-    localidad = [...LOCALIDADES].sort((a, b) => b.length - a.length).find((l) => dirs.includes(fold(l))) || "";
-  }
-  const coords = r.coordenadas && Number.isFinite(+r.coordenadas.lat) && Number.isFinite(+r.coordenadas.lng)
-    ? { lat: +r.coordenadas.lat, lng: +r.coordenadas.lng } : null;
+  const legacyDirs = Array.isArray(r.direcciones_array) ? r.direcciones_array : splitList(r.direcciones, "\n");
+  const legacyCoords = validCoords(r.coordenadas);
+  let lugares = Array.isArray(r.lugares) && r.lugares.length
+    ? r.lugares.slice(0, 3).map((l) => ({
+        nombre: String(l?.nombre ?? "").trim(),
+        direccion: String(l?.direccion ?? "").trim(),
+        localidad: String(l?.localidad ?? "").trim(),
+        coords: validCoords(l)
+      })).filter((l) => l.direccion || l.localidad || l.coords)
+    : legacyDirs.slice(0, 3).map((d, i) => ({ nombre: "", direccion: String(d).trim(), localidad: "", coords: i === 0 ? legacyCoords : null }));
+  if (!lugares.length && (r.localidad || legacyCoords)) lugares = [{ nombre: "", direccion: "", localidad: String(r.localidad ?? "").trim(), coords: legacyCoords }];
+  // Localidad de cada lugar: la cargada, o la que se detecte en la dirección
+  for (const l of lugares) if (!l.localidad) l.localidad = detectLocalidad(l.direccion) || (lugares.length === 1 ? String(r.localidad ?? "").trim() : "");
+  const localidades = [...new Set([String(r.localidad ?? "").trim(), ...lugares.map((l) => l.localidad)].filter(Boolean))];
+  const localidad = localidades[0] || "";
+  const direcciones = lugares.map((l) => l.direccion).filter(Boolean);
+  const coords = lugares.find((l) => l.coords)?.coords || null;
   const cat = CATEGORIAS.find((c) => c.value === r.categoria);
 
   const p = {
@@ -200,8 +249,11 @@ export function normalizeProfesional(id, raw) {
     linkedin: safeUrl(r.linkedin),
     web: safeUrl(r.web),
     localidad,
+    localidades,
+    lugares,
     direcciones,
     coords,
+    googleMaps: safeGoogleMaps(r.googleMaps),
     sobreMi: String(r.sobreMi ?? "").trim(),
     activo: r.activo !== false,
     verificado: r.verificado === true,
@@ -212,7 +264,7 @@ export function normalizeProfesional(id, raw) {
   const extra = [];
   for (const [k, v] of Object.entries({ ...p.atencion, ...p.terapias, ...p.modalidades, ...p.extras })) if (v) extra.push(SINONIMOS[k] || k);
   p._haystack = fold([p.nombre, p.categoriaLabel, p.categoria, p.terapia, p.sintomas, p.obras.join(" "),
-    p.localidad, p.direcciones.join(" "), p.sobreMi, p.precio, p.horarios, extra.join(" ")].join(" "));
+    p.localidades.join(" "), lugares.map((l) => l.nombre).join(" "), p.direcciones.join(" "), p.sobreMi, p.precio, p.horarios, extra.join(" ")].join(" "));
   return p;
 }
 
@@ -250,6 +302,7 @@ export function completitud(p) {
     [p.sobreMi.length >= 120, "Escribí una presentación de al menos 3 líneas en “Sobre mí”: es lo que más leen las personas antes de escribir."],
     [!!p.localidad, "Indicá tu localidad para aparecer en el filtro por zona."],
     [soloRemoto || !!p.coords, "Marcá tu consultorio en el mapa para aparecer en la vista Mapa y en “más cerca mío”."],
+    [soloRemoto || !!p.googleMaps, "Si tenés ficha en Google Maps, pegá el link: suma confianza y reseñas."],
     [!!p.sintomas, "Sumá las temáticas que trabajás (ansiedad, duelo, TEA…): mejora mucho cómo te encuentran."],
     [p.obras.length > 0, "Indicá obras sociales o “Particular”: es de lo primero que se busca."],
     [!!p.precio, "Contá el valor de la sesión o “A convenir”: da confianza y ahorra consultas."],
@@ -269,7 +322,7 @@ export function filterProfesionales(list, f) {
     if (f.mod && !p.modalidades[f.mod]) return false;
     if (f.pub && !p.atencion[f.pub]) return false;
     if (f.fmt && !p.terapias[f.fmt]) return false;
-    if (f.loc && fold(p.localidad) !== fold(f.loc)) return false;
+    if (f.loc && !p.localidades.some((l) => fold(l) === fold(f.loc))) return false;
     if (f.extra && !p.extras[f.extra]) return false;
     return tokens.every((t) => p._haystack.includes(t));
   });
@@ -280,7 +333,7 @@ export function sortProfesionales(list, mode, { seed = 1, here = null } = {}) {
   if (mode === "az") return arr.sort((a, b) => a.nombre.localeCompare(b.nombre, "es"));
   if (mode === "recent") return arr.sort((a, b) => b.createdAt - a.createdAt);
   if (mode === "near" && here) {
-    return arr.sort((a, b) => (a.coords ? distanceKm(here, a.coords) : 1e9) - (b.coords ? distanceKm(here, b.coords) : 1e9));
+    return arr.sort((a, b) => nearestKm(here, a) - nearestKm(here, b));
   }
   // Aleatorio pero estable durante la visita: nadie queda siempre último por su apellido.
   return arr.sort((a, b) => hash(a.id + seed) - hash(b.id + seed));

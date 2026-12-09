@@ -1,8 +1,8 @@
 // Service worker de Ariadna: app instalable y usable sin conexión.
-const VERSION = "ariadna-v3.2.0";
+const VERSION = "ariadna-v3.3.0";
 const SHELL = [
   "./", "index.html", "css/styles.css",
-  "js/app.js", "js/utils.js", "js/config.js", "js/map.js",
+  "js/app.js", "js/utils.js", "js/config.js", "js/map.js", "js/places.js", "js/share.js", "js/vendor/qrcode.mjs",
   "privacidad.html", "manifest.webmanifest", "icons/favicon.svg", "icons/logo.svg", "icons/icon-192.png", "icons/icon-512.png"
 ];
 const RUNTIME = "ariadna-runtime";
@@ -28,14 +28,21 @@ self.addEventListener("fetch", (e) => {
   const url = new URL(req.url);
 
   // Firestore, Auth y geocodificación: siempre a la red (la app tiene su propia caché de datos).
-  if (/googleapis\.com$|firebaseapp\.com$|nominatim\.openstreetmap\.org$/.test(url.hostname) && !url.hostname.startsWith("fonts.")) return;
+  if (/googleapis\.com$|firebaseapp\.com$|nominatim\.openstreetmap\.org$|photon\.komoot\.io$/.test(url.hostname) && !url.hostname.startsWith("fonts.")) return;
+
+  // Perfiles públicos (/p/…), imágenes y sitemap: los genera el servidor, siempre a la red.
+  if (url.origin === location.origin && /^\/(p|og|api)\/|^\/sitemap\.xml$/.test(url.pathname)) {
+    if (req.mode === "navigate") e.respondWith(fetch(req).catch(() => caches.match("index.html")));
+    return;
+  }
 
   // Navegación: red primero, y si no hay conexión, la app guardada.
   if (req.mode === "navigate") {
+    const isHome = url.pathname === "/" || url.pathname === "/index.html";
     e.respondWith(fetch(req).then((res) => {
-      const copy = res.clone(); caches.open(VERSION).then((c) => c.put("index.html", copy));
+      if (isHome && res.ok) { const copy = res.clone(); caches.open(VERSION).then((c) => c.put("index.html", copy)); }
       return res;
-    }).catch(() => caches.match("index.html")));
+    }).catch(() => caches.match(isHome ? "index.html" : req).then((hit) => hit || caches.match("index.html"))));
     return;
   }
 
