@@ -1,0 +1,87 @@
+rules_version = '2';
+
+// ============================================================
+// Reglas de seguridad de Ariadna
+// Publicar: Firebase Console → Firestore Database → Reglas → pegar y "Publicar"
+//           (o `firebase deploy --only firestore:rules`)
+// ============================================================
+service cloud.firestore {
+  match /databases/{database}/documents {
+
+    function signedIn() { return request.auth != null; }
+    function isAdmin() {
+      return signedIn() && exists(/databases/$(database)/documents/admins/$(request.auth.uid));
+    }
+    function str(v, min, max) { return v is string && v.size() >= min && v.size() <= max; }
+    function optStr(d, k, max) { return !(k in d) || (d[k] is string && d[k].size() <= max); }
+    function boolMap(m) { return m is map && m.keys().hasOnly(['ninos','adolescentes','adultos','terceraEdad','individual','pareja','familia','grupal','presencial','online','domicilio']); }
+
+    function validProfesional(d) {
+      return d.keys().hasOnly([
+          'uid','nombre','matricula','categoria','profesionAfin','terapia','sintomas',
+          'modalidades','modalidad','atencion','terapias','obras_array','precio',
+          'whatsapp','email','instagram','web','linkedin','facebook',
+          'localidad','direcciones_array','coordenadas','sobreMi',
+          'activo','verificado','createdAt','updatedAt'])
+        && str(d.nombre, 2, 80)
+        && str(d.matricula, 1, 40)
+        && d.categoria in ['Psicólogo/a','Psiquiatra','Acompañante Terapéutico','Psicopedagogo/a','Afín a la salud mental']
+        && str(d.terapia, 1, 120)
+        && d.whatsapp is string && d.whatsapp.matches('^[0-9]{8,15}$')
+        && boolMap(d.modalidades) && boolMap(d.atencion) && boolMap(d.terapias)
+        && optStr(d, 'profesionAfin', 60) && optStr(d, 'sintomas', 240) && optStr(d, 'modalidad', 20)
+        && optStr(d, 'precio', 60) && optStr(d, 'email', 100) && optStr(d, 'instagram', 220)
+        && optStr(d, 'web', 220) && optStr(d, 'linkedin', 220) && optStr(d, 'facebook', 220)
+        && optStr(d, 'localidad', 60) && optStr(d, 'sobreMi', 1200)
+        && (!('obras_array' in d) || (d.obras_array is list && d.obras_array.size() <= 30))
+        && (!('direcciones_array' in d) || (d.direcciones_array is list && d.direcciones_array.size() <= 3))
+        && (!('coordenadas' in d) || d.coordenadas == null || (d.coordenadas.lat is number && d.coordenadas.lng is number))
+        && d.activo is bool
+        && d.updatedAt == request.time;
+    }
+
+    // ---------- Directorio: lectura pública ----------
+    match /profesionales/{id} {
+      allow read: if true;
+
+      allow create: if signedIn()
+        && request.resource.data.uid == request.auth.uid
+        && validProfesional(request.resource.data)
+        && request.resource.data.get('verificado', false) == false
+        && request.resource.data.createdAt == request.time;
+
+      // El dueño puede editar todo menos el dueño, la verificación y la fecha de alta.
+      allow update: if signedIn()
+        && (resource.data.uid == request.auth.uid || isAdmin())
+        && request.resource.data.uid == resource.data.uid
+        && validProfesional(request.resource.data)
+        && (isAdmin() || request.resource.data.get('verificado', false) == resource.data.get('verificado', false))
+        && request.resource.data.get('createdAt', null) == resource.data.get('createdAt', null);
+
+      allow delete: if signedIn() && (resource.data.uid == request.auth.uid || isAdmin());
+    }
+
+    // ---------- Reportes de fichas: cualquiera crea, sólo admin lee ----------
+    match /reportes/{id} {
+      allow create: if request.resource.data.keys().hasOnly(['profId','motivo','detalle','createdAt'])
+        && str(request.resource.data.profId, 1, 60)
+        && request.resource.data.motivo in ['datos','contacto','matricula','contenido','otro']
+        && optStr(request.resource.data, 'detalle', 500)
+        && request.resource.data.createdAt == request.time;
+      allow read, update, delete: if isAdmin();
+    }
+
+    // ---------- Administradores (se cargan a mano desde la consola) ----------
+    match /admins/{uid} {
+      allow read: if signedIn() && request.auth.uid == uid;
+      allow write: if false;
+    }
+
+    // ---------- Colección vieja "users" (versión anterior con datos de pacientes) ----------
+    // Cada persona sólo puede ver o borrar su propio documento. Se recomienda vaciarla.
+    match /users/{uid} {
+      allow read, delete: if signedIn() && request.auth.uid == uid;
+      allow create, update: if false;
+    }
+  }
+}

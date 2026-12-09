@@ -1,0 +1,87 @@
+# Ariadna · Red de Salud Mental Paravachasca
+
+> *No te sacamos del laberinto, te acercamos el hilo.*
+
+Directorio comunitario de profesionales de salud mental del Valle de Paravachasca (Alta Gracia, Anisacate, La Bolsa, Los Aromos y alrededores): psicología, psiquiatría, acompañamiento terapéutico, psicopedagogía y disciplinas afines. Las personas buscan, comparan y escriben directo por WhatsApp, **sin registrarse**.
+
+Sitio: https://ariadna-delta.vercel.app/
+
+## Qué incluye
+
+- **Buscador inteligente**: todas las palabras, sin importar tildes ni mayúsculas, y con sinónimos ("niños" encuentra "infancia", "virtual" encuentra "online"). Filtros por profesión, modalidad, edad, formato y localidad, más atajos frecuentes (Ansiedad, Duelo, Apross…).
+- **Vista mapa** con los consultorios y orden **"más cerca mío"** (la ubicación no se guarda en ningún lado).
+- **Orden aleatorio estable por defecto**: nadie queda siempre último por su apellido.
+- **Ficha completa** con link propio para compartir (`?id=…`), "Cómo llegar", redes y "Reportar".
+- **Guardados sin cuenta**: los favoritos y el nombre para el mensaje de WhatsApp quedan sólo en el dispositivo.
+- **Ayuda urgente siempre visible**: barra superior y sección con líneas gratuitas 24 h.
+- **Panel profesional** (con Google): crear, editar, pausar o eliminar la ficha. Vista previa del número de WhatsApp.
+- **Administración**: verificar matrículas, editar o eliminar cualquier ficha, ver reportes.
+- **App instalable (PWA)**: Android, iOS y escritorio, funciona sin conexión, ícono propio y atajos.
+- Accesible (teclado, lectores de pantalla, contraste, "reducir movimiento"), modo oscuro automático, botón "atrás" del celular que cierra ventanas, y animación de inicio con el hilo de Ariadna.
+
+## Estructura
+
+```
+index.html             Página única (estructura, diálogos, íconos SVG)
+css/styles.css         Estilos (paleta salvia, crema y terracota)
+js/config.js           Firebase, profesiones, localidades
+js/utils.js            Lógica pura: búsqueda, WhatsApp, URLs seguras, compatibilidad de datos
+js/map.js              Leaflet bajo demanda y geocodificación
+js/app.js              Interfaz y flujo de la aplicación
+sw.js                  Service worker (offline / instalación)
+manifest.webmanifest   Datos de la app instalable
+icons/                 Logo, íconos, imagen para redes (og-image.png)
+firestore.rules        Reglas de seguridad de la base de datos
+vercel.json            Encabezados de seguridad y caché
+```
+
+No hay paso de compilación: es HTML, CSS y JavaScript estándar. Para probar localmente:
+
+```bash
+python3 -m http.server 8080
+```
+
+y abrir http://localhost:8080.
+
+## Puesta en marcha (importante)
+
+### 1. Publicar las reglas de Firestore ⚠️
+
+El sitio publicado hoy **no muestra profesionales** porque Firestore rechaza la lectura ("Missing or insufficient permissions"). Hay que publicar `firestore.rules`:
+
+- Consola de Firebase → **Firestore Database** → **Reglas** → pegar el contenido de `firestore.rules` → **Publicar**.
+- O con la CLI: `firebase deploy --only firestore:rules`
+
+Las reglas dejan leer el directorio a cualquiera, pero sólo permiten que cada profesional cree o edite **sus** fichas, validan los datos, impiden que alguien se auto-verifique y protegen los reportes.
+
+### 2. Dominio autorizado para el login
+
+Firebase → **Authentication** → **Settings** → **Authorized domains**: agregar `ariadna-delta.vercel.app` (y el dominio propio, si lo hay).
+
+### 3. Nombrar administradores
+
+En Firestore crear la colección `admins` con un documento cuyo **ID sea el UID** de la persona (se ve en Authentication → Users). El contenido puede ser cualquier cosa, por ejemplo `{ nombre: "Admin" }`. No hay correos ni contraseñas en el código.
+
+### 4. Datos de la versión anterior
+
+- Las fichas existentes **siguen funcionando** sin migración (se leen los campos viejos `modalidad`, `obras`, `direcciones`, etc.). Al editarlas se guardan en el formato nuevo.
+- La colección `users` de la versión anterior guardaba nombre y **motivo de consulta** de pacientes en la nube. Son datos de salud sensibles (Ley 25.326): la nueva versión ya no los usa y se recomienda **borrar esa colección**.
+
+## Cambios respecto de la versión anterior
+
+**Errores corregidos**
+- El directorio no cargaba para nadie (reglas de Firestore) y quedaba en "Cargando…" para siempre. Ahora hay reglas, mensaje de error claro y botón "Reintentar".
+- Los botones de WhatsApp no funcionaban con números cargados como `3547 15 123456`: wa.me exige `549…`. Ahora se normalizan solos (también los viejos).
+- Inyección de código (XSS): cualquier texto de una ficha se insertaba como HTML. Ahora todo se escapa y los links sólo aceptan `http/https`.
+- Cualquier persona podía darse el rol "profesional" o editar fichas ajenas si las reglas eran laxas; el admin dependía de un correo de ejemplo (`tu_correo@gmail.com`).
+- Al entrar como "Paciente", una cuenta profesional perdía su rol.
+- Editar una ficha sin obras sociales mostraba "undefined".
+- El mapa del formulario no tenía la atribución obligatoria de OpenStreetMap.
+- El loader bloqueaba 1,5 s cada visita; ahora la animación termina cuando cargan los datos y nunca supera 3,5 s.
+- Había tres copias del sitio (raíz, `14/` y `15/`) y logos de 700 KB autotrazados; ahora hay una sola versión y un logo vectorial de 2 KB (las versiones anteriores siguen en el historial de git).
+
+**Privacidad**: quienes buscan ya no necesitan cuenta, y no se guarda ningún dato de salud en la nube.
+
+---
+
+Diseño y desarrollo web: **Lic. Nicolás Bongiorno**

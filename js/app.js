@@ -1,0 +1,973 @@
+// ============================================================
+// Ariadna · aplicación principal
+// ============================================================
+import { firebaseConfig, FIREBASE_VERSION, CATEGORIAS, LOCALIDADES, LS, MAP_CENTER } from "./config.js";
+import {
+  esc, fold, normalizeWhatsApp, formatWhatsApp, whatsappLink, safeUrl, safeEmail, initials, avatarColor,
+  distanceKm, debounce, splitList, normalizeProfesional, modalidadLabel, modalidadLegacy, edadesLabel,
+  formatosLabel, filterProfesionales, sortProfesionales
+} from "./utils.js";
+import { loadLeaflet, createMap, terracottaIcon, geocode } from "./map.js";
+
+const FB = `https://www.gstatic.com/firebasejs/${FIREBASE_VERSION}`;
+const $ = (sel, root = document) => root.querySelector(sel);
+const $$ = (sel, root = document) => [...root.querySelectorAll(sel)];
+
+// ------------------------------------------------------------
+// Estado
+// ------------------------------------------------------------
+const state = {
+  all: [],              // todos los profesionales normalizados
+  filters: { q: "", cat: "", mod: "", pub: "", fmt: "", loc: "" },
+  sort: "random",
+  view: "list",
+  here: null,           // ubicación del usuario (sólo en memoria)
+  seed: getSeed(),
+  saved: new Set(readJSON(LS.saved, [])),
+  prefs: readJSON(LS.prefs, { nombre: "", mensaje: "" }),
+  user: null,
+  isAdmin: false,
+  loaded: false
+};
+
+let fs = null;          // módulo firestore + db
+let authApi = null;     // módulo auth + instancia
+let firebaseApp = null;
+
+// ------------------------------------------------------------
+// Helpers de almacenamiento local
+// ------------------------------------------------------------
+function readJSON(key, fallback) {
+  try { const v = localStorage.getItem(key); return v ? JSON.parse(v) : fallback; } catch { return fallback; }
+}
+function writeJSON(key, value) {
+  try { localStorage.setItem(key, JSON.stringify(value)); } catch { /* modo privado / lleno */ }
+}
+function getSeed() {
+  try {
+    let s = sessionStorage.getItem(LS.seed);
+    if (!s) { s = String(Math.floor(Math.random() * 1e9)); sessionStorage.setItem(LS.seed, s); }
+    return s;
+  } catch { return "1"; }
+}
+
+// ------------------------------------------------------------
+// Toasts
+// ------------------------------------------------------------
+function toast(msg, { type = "ok", action = null, timeout = 4000 } = {}) {
+  const el = document.createElement("div");
+  el.className = `toast${type === "error" ? " toast--error" : ""}`;
+  el.setAttribute("role", type === "error" ? "alert" : "status");
+  el.textContent = msg;
+  if (action) {
+    const b = document.createElement("button");
+    b.type = "button"; b.textContent = action.label;
+    b.addEventListener("click", () => { action.run(); el.remove(); });
+    el.appendChild(b);
+  }
+  $("#toasts").appendChild(el);
+  if (timeout) setTimeout(() => el.remove(), timeout);
+  return el;
+}
+
+// ------------------------------------------------------------
+// Diálogos con soporte para el botón "atrás" del celular
+// ------------------------------------------------------------
+const dialogStack = [];
+let skipPop = 0;
+
+function openDialog(dlg, url) {
+  if (dlg.open) return;
+  dlg.showModal();
+  dialogStack.push(dlg.id);
+  history.pushState({ dlg: dlg.id }, "", url ?? location.href);
+}
+
+function closeDialog(dlg) { if (dlg.open) dlg.close(); }
+
+$$("dialog").forEach((dlg) => {
+  dlg.addEventListener("close", () => {
+    const i = dialogStack.lastIndexOf(dlg.id);
+    if (i !== -1) dialogStack.splice(i, 1);
+    if (history.state?.dlg === dlg.id) { skipPop++; history.back(); }
+    if (dlg.id === "dlg-ficha") document.title = "Ariadna · Red de Salud Mental Paravachasca";
+  });
+  // Cerrar tocando fuera del cuadro
+  dlg.addEventListener("click", (e) => { if (e.target === dlg) closeDialog(dlg); });
+  dlg.addEventListener("click", (e) => { if (e.target.closest("[data-close]")) closeDialog(dlg); });
+});
+
+window.addEventListener("popstate", () => {
+  if (skipPop > 0) { skipPop--; return; }
+  const top = dialogStack[dialogStack.length - 1];
+  if (top && history.state?.dlg !== top) {
+    dialogStack.pop();
+    const d = document.getElementById(top);
+    if (d?.open) d.close();
+  }
+});
+
+// ------------------------------------------------------------
+// Firebase (carga diferida)
+// ------------------------------------------------------------
+async function getFirestoreApi() {
+  if (fs) return fs;
+  const [{ initializeApp }, mod] = await Promise.all([
+    import(`${FB}/firebase-app.js`),
+    import(`${FB}/firebase-firestore.js`)
+  ]);
+  firebaseApp ??= initializeApp(firebaseConfig);
+  fs = { ...mod, db: mod.getFirestore(firebaseApp) };
+  return fs;
+}
+
+async function getAuthApi() {
+  if (authApi) return authApi;
+  await getFirestoreApi();
+  const mod = await import(`${FB}/firebase-auth.js`);
+  const auth = mod.getAuth(firebaseApp);
+  auth.languageCode = "es";
+  authApi = { ...mod, auth };
+  mod.onAuthStateChanged(auth, onAuthChange);
+  try { await mod.getRedirectResult(auth); } catch (e) { console.warn(e); }
+  return authApi;
+}
+
+// ------------------------------------------------------------
+// Carga de datos (con caché local para abrir al instante y offline)
+// ------------------------------------------------------------
+function applyData(items, { fromCache = false } = {}) {
+  state.all = items;
+  state.loaded = true;
+  populateLocalidades();
+  render();
+  $("#offline-note").hidden = !fromCache || navigator.onLine;
+}
+
+async function loadProfesionales() {
+  const cached = readJSON(LS.cache, null);
+  if (cached?.items?.length) applyData(cached.items.map((r) => normalizeProfesional(r.id, r)), { fromCache: true });
+
+  try {
+    const { db, collection, getDocs } = await getFirestoreApi();
+    const snap = await getDocs(collection(db, "profesionales"));
+    const raw = snap.docs.map((d) => ({ id: d.id, ...plain(d.data()) }));
+    writeJSON(LS.cache, { ts: Date.now(), items: raw });
+    applyData(raw.map((r) => normalizeProfesional(r.id, r)));
+  } catch (err) {
+    console.error("[Ariadna] Error al leer profesionales:", err);
+    if (!cached?.items?.length) renderLoadError(err);
+    else $("#offline-note").hidden = false;
+  }
+  hideIntro();
+}
+
+/** Convierte Timestamps de Firestore a milisegundos para poder guardarlos en caché. */
+function plain(obj) {
+  const out = {};
+  for (const [k, v] of Object.entries(obj)) out[k] = v && typeof v.toMillis === "function" ? v.toMillis() : v;
+  return out;
+}
+
+function renderLoadError(err) {
+  const grid = $("#grid");
+  grid.setAttribute("aria-busy", "false");
+  const permiso = String(err?.code || err?.message || "").includes("permission");
+  grid.innerHTML = `<div class="empty">
+    <h3>No pudimos cargar el directorio</h3>
+    <p>${permiso ? "El servidor rechazó la lectura (reglas de seguridad de Firestore)." : "Revisá tu conexión a internet e intentá de nuevo."}</p>
+    <button type="button" class="btn btn-primary" data-action="retry">Reintentar</button>
+  </div>`;
+  $("#results-count").textContent = "Directorio no disponible";
+}
+
+// ------------------------------------------------------------
+// Render del listado
+// ------------------------------------------------------------
+function currentList() {
+  return sortProfesionales(filterProfesionales(state.all, state.filters), state.sort, { seed: state.seed, here: state.here });
+}
+
+function render() {
+  if (!state.loaded) return;
+  const list = currentList();
+  const total = state.all.filter((p) => p.activo).length;
+  const hasFilters = Object.values(state.filters).some(Boolean);
+
+  $("#results-count").textContent = hasFilters
+    ? `${list.length} de ${total} profesionales`
+    : `${total} ${total === 1 ? "profesional" : "profesionales"} en la red`;
+  $("#btn-reset-filters").hidden = !hasFilters;
+  $$("#filters select").forEach((s) => s.classList.toggle("is-set", !!s.value));
+  const nSel = $$("#filters select").filter((s) => s.value).length;
+  $("#filters-count").hidden = !nSel; $("#filters-count").textContent = nSel;
+  $$(".quick-chips .chip").forEach((c) => c.classList.toggle("is-on", fold(state.filters.q).split(/\s+/).includes(fold(c.dataset.q))));
+
+  const grid = $("#grid");
+  grid.setAttribute("aria-busy", "false");
+
+  if (!total) {
+    grid.innerHTML = `<div class="empty"><h3>La red está empezando a tejerse</h3>
+      <p>Todavía no hay fichas publicadas. Si sos profesional de la zona, ¡sé de las primeras personas en sumarte!</p>
+      <button type="button" class="btn btn-primary" data-action="open-pro">Publicar mi ficha</button></div>`;
+  } else if (!list.length) {
+    grid.innerHTML = `<div class="empty"><h3>No encontramos coincidencias</h3>
+      <p>Probá con menos palabras o quitá algún filtro. También podés buscar por obra social o localidad.</p>
+      <button type="button" class="btn btn-outline" data-action="reset-filters">Limpiar filtros</button></div>`;
+  } else {
+    grid.innerHTML = list.map(cardHTML).join("");
+  }
+  if (state.view === "map") renderMapMarkers(list);
+}
+
+function cardHTML(p, i) {
+  const saved = state.saved.has(p.id);
+  const mods = modalidadLabel(p.modalidades);
+  const edades = edadesLabel(p.atencion);
+  const wa = whatsappLink(p.whatsapp, { nombreProf: p.nombre, nombrePaciente: state.prefs.nombre, mensaje: state.prefs.mensaje });
+  const dist = state.sort === "near" && state.here && p.coords ? `<span class="distance">a ${distanceKm(state.here, p.coords).toFixed(1).replace(".", ",")} km</span>` : "";
+  const obras = p.obras.slice(0, 3).map((o) => `<span class="tag">${esc(o)}</span>`).join("") + (p.obras.length > 3 ? `<span class="tag">+${p.obras.length - 3}</span>` : "");
+  return `<article class="card" style="animation-delay:${Math.min(i, 12) * 40}ms">
+    <div class="card__head">
+      <div class="avatar" style="background:${avatarColor(p.id)}" aria-hidden="true">${esc(initials(p.nombre))}</div>
+      <div>
+        <span class="card__cat">${esc(p.categoriaLabel)}</span>
+        ${p.verificado ? `<span class="badge badge--ok" title="Matrícula verificada por Ariadna"><svg class="i"><use href="#i-check"/></svg>Verificada</span>` : ""}
+        <h3 class="card__name"><a href="?id=${encodeURIComponent(p.id)}" data-open="${esc(p.id)}">${esc(p.nombre)}</a></h3>
+        ${dist}
+      </div>
+    </div>
+    <div class="card__meta">
+      ${p.terapia ? `<div class="meta-line"><span><b>Enfoque:</b> ${esc(p.terapia)}</span></div>` : ""}
+      ${edades.length ? `<div class="meta-line"><span><b>Atiende:</b> ${esc(edades.join(", "))}</span></div>` : ""}
+      ${p.localidad ? `<div class="meta-line"><svg class="i" aria-hidden="true"><use href="#i-pin"/></svg><span>${esc(p.localidad)}</span></div>` : ""}
+    </div>
+    <div class="tags">${mods.map((m) => `<span class="tag tag--mod">${m}</span>`).join("")}${obras}</div>
+    <div class="card__actions">
+      ${wa ? `<a class="btn btn-wa" href="${esc(wa)}" target="_blank" rel="noopener" data-wa="${esc(p.id)}"><svg class="i" aria-hidden="true"><use href="#i-whatsapp"/></svg>Escribir</a>`
+           : `<button type="button" class="btn btn-outline" data-open="${esc(p.id)}" style="flex:1">Ver contacto</button>`}
+      <button type="button" class="btn btn-icon" data-share="${esc(p.id)}" aria-label="Compartir ficha de ${esc(p.nombre)}"><svg class="i"><use href="#i-share"/></svg></button>
+      <button type="button" class="btn btn-icon${saved ? " is-on" : ""}" data-save="${esc(p.id)}" aria-pressed="${saved}" aria-label="${saved ? "Quitar de guardados" : "Guardar"} a ${esc(p.nombre)}"><svg class="i"><use href="#i-heart${saved ? "-fill" : ""}"/></svg></button>
+    </div>
+  </article>`;
+}
+
+// ------------------------------------------------------------
+// Ficha
+// ------------------------------------------------------------
+function findProf(id) { return state.all.find((p) => p.id === id); }
+
+function openFicha(id, { replace = false } = {}) {
+  const p = findProf(id);
+  if (!p) { toast("Esa ficha ya no está disponible.", { type: "error" }); return; }
+  const isOwner = state.user && (state.user.uid === p.uid);
+  const canEdit = isOwner || state.isAdmin;
+  const wa = whatsappLink(p.whatsapp, { nombreProf: p.nombre, nombrePaciente: state.prefs.nombre, mensaje: state.prefs.mensaje });
+  const mods = modalidadLabel(p.modalidades), edades = edadesLabel(p.atencion), formatos = formatosLabel(p.terapias);
+  const saved = state.saved.has(p.id);
+  const dest = p.coords ? `${p.coords.lat},${p.coords.lng}` : (p.direcciones[0] ? encodeURIComponent(`${p.direcciones[0]}, ${p.localidad || "Paravachasca"}, Córdoba, Argentina`) : "");
+  const links = [
+    p.instagram && ["instagram", "Instagram", p.instagram],
+    p.web && ["globe", "Sitio web", p.web],
+    p.linkedin && ["linkedin", "LinkedIn", p.linkedin],
+    p.facebook && ["facebook", "Facebook", p.facebook],
+    p.email && ["mail", "Email", `mailto:${p.email}`]
+  ].filter(Boolean);
+  const upd = p.updatedAt ? new Date(p.updatedAt).toLocaleDateString("es-AR", { month: "long", year: "numeric" }) : "";
+
+  $("#ficha-body").innerHTML = `<div class="ficha">
+    <div class="ficha__top">
+      <div class="avatar avatar--lg" style="background:${avatarColor(p.id)}" aria-hidden="true">${esc(initials(p.nombre))}</div>
+      <div>
+        <span class="card__cat">${esc(p.categoriaLabel)}</span>
+        <h2 id="ficha-nombre">${esc(p.nombre)}</h2>
+        <p class="ficha__mat">${p.matricula ? `Matrícula ${esc(p.matricula)}` : "Matrícula no informada"}
+          ${p.verificado ? ` · <span class="badge badge--ok"><svg class="i"><use href="#i-check"/></svg>Verificada</span>` : ""}
+          ${!p.activo ? ` · <span class="badge badge--muted">Pausada</span>` : ""}</p>
+      </div>
+    </div>
+
+    ${p.sobreMi ? `<section><h3>Sobre mí</h3><p class="ficha__about">${esc(p.sobreMi)}</p></section>` : ""}
+
+    <div class="ficha__grid">
+      ${p.terapia ? `<div class="ficha__box"><h3>Enfoque</h3><p>${esc(p.terapia)}</p></div>` : ""}
+      ${mods.length ? `<div class="ficha__box"><h3>Modalidad</h3><p>${mods.join(" · ")}</p></div>` : ""}
+      ${edades.length ? `<div class="ficha__box"><h3>Edades</h3><p>${esc(edades.join(", "))}</p></div>` : ""}
+      ${formatos.length ? `<div class="ficha__box"><h3>Formato</h3><p>${esc(formatos.join(", "))}</p></div>` : ""}
+      ${p.precio ? `<div class="ficha__box"><h3>Valor de la sesión</h3><p class="ficha__price">${esc(p.precio)}</p></div>` : ""}
+    </div>
+
+    ${p.sintomas ? `<section><h3>Temáticas</h3><div class="tags">${splitList(p.sintomas).map((s) => `<span class="tag">${esc(s)}</span>`).join("")}</div></section>` : ""}
+    ${p.obras.length ? `<section><h3>Obras sociales / prepagas</h3><div class="tags">${p.obras.map((o) => `<span class="tag">${esc(o)}</span>`).join("")}</div></section>` : ""}
+
+    ${(p.direcciones.length || p.localidad) ? `<section><h3>Dónde atiende</h3>
+      ${p.direcciones.map((d) => `<p class="meta-line"><svg class="i" aria-hidden="true"><use href="#i-pin"/></svg><span>${esc(d)}</span></p>`).join("")}
+      ${p.localidad ? `<p>${esc(p.localidad)}</p>` : ""}
+      ${dest ? `<p style="margin-top:.5rem"><a class="btn btn-outline btn-sm" href="https://www.google.com/maps/dir/?api=1&destination=${dest}" target="_blank" rel="noopener">Cómo llegar</a></p>` : ""}
+    </section>` : ""}
+
+    ${links.length ? `<section><h3>Más información</h3><div class="ficha__links">${links.map(([ic, label, href]) =>
+      `<a href="${esc(href)}" target="_blank" rel="noopener nofollow"><svg class="i" aria-hidden="true"><use href="#i-${ic}"/></svg>${label}</a>`).join("")}</div></section>` : ""}
+
+    <div class="ficha__foot">
+      <span>${upd ? `Actualizada en ${upd}` : ""}</span>
+      <button type="button" data-report="${esc(p.id)}"><svg class="i" aria-hidden="true"><use href="#i-flag"/></svg>Reportar</button>
+    </div>
+
+    ${canEdit ? `<div class="card__owner">
+      <button type="button" class="btn btn-outline btn-sm" data-edit="${esc(p.id)}">Editar</button>
+      <button type="button" class="btn btn-outline btn-sm" data-toggle-activo="${esc(p.id)}">${p.activo ? "Pausar" : "Reactivar"}</button>
+      ${state.isAdmin ? `<button type="button" class="btn btn-outline btn-sm" data-verify="${esc(p.id)}">${p.verificado ? "Quitar verificación" : "Verificar matrícula"}</button>` : ""}
+      <button type="button" class="btn btn-danger btn-sm" data-delete="${esc(p.id)}">Eliminar</button>
+    </div>` : ""}
+
+    <div class="ficha__cta">
+      ${wa ? `<a class="btn btn-wa btn-lg" href="${esc(wa)}" target="_blank" rel="noopener"><svg class="i" aria-hidden="true"><use href="#i-whatsapp"/></svg>Escribir por WhatsApp</a>`
+           : `<p class="note note--warn" style="flex:1;margin:0">Esta ficha no tiene un WhatsApp válido.</p>`}
+      <button type="button" class="btn btn-icon" data-share="${esc(p.id)}" aria-label="Compartir"><svg class="i"><use href="#i-share"/></svg></button>
+      <button type="button" class="btn btn-icon${saved ? " is-on" : ""}" data-save="${esc(p.id)}" aria-pressed="${saved}" aria-label="${saved ? "Quitar de guardados" : "Guardar"}"><svg class="i"><use href="#i-heart${saved ? "-fill" : ""}"/></svg></button>
+    </div>
+  </div>`;
+
+  document.title = `${p.nombre} · ${p.categoriaLabel} · Ariadna`;
+  const dlg = $("#dlg-ficha");
+  const url = `${location.pathname}?id=${encodeURIComponent(p.id)}`;
+  if (dlg.open) { history.replaceState({ dlg: dlg.id }, "", url); $("#ficha-body").scrollTop = 0; }
+  else if (replace) { history.replaceState({}, "", location.pathname); openDialog(dlg, url); }
+  else openDialog(dlg, url);
+}
+
+// ------------------------------------------------------------
+// Guardados (locales, sin cuenta)
+// ------------------------------------------------------------
+function toggleSaved(id) {
+  const p = findProf(id);
+  if (state.saved.has(id)) { state.saved.delete(id); toast("Quitado de guardados"); }
+  else { state.saved.add(id); toast(`Guardaste a ${p?.nombre ?? "este perfil"}`); }
+  writeJSON(LS.saved, [...state.saved]);
+  updateSavedCount();
+  $$(`[data-save="${CSS.escape(id)}"]`).forEach((b) => {
+    const on = state.saved.has(id);
+    b.classList.toggle("is-on", on);
+    b.setAttribute("aria-pressed", String(on));
+    b.querySelector("use")?.setAttribute("href", on ? "#i-heart-fill" : "#i-heart");
+  });
+  if ($("#dlg-guardados").open) renderSaved();
+}
+
+function updateSavedCount() {
+  const n = state.saved.size, pill = $("#guardados-count");
+  pill.hidden = !n; pill.textContent = n;
+}
+
+function renderSaved() {
+  const cont = $("#lista-guardados");
+  const items = [...state.saved].map(findProf).filter(Boolean);
+  if (!items.length) {
+    cont.innerHTML = `<p class="field__hint">Todavía no guardaste a nadie. Tocá el corazón en una ficha para tenerla a mano y compararla después.</p>`;
+  } else {
+    cont.innerHTML = items.map((p) => {
+      const wa = whatsappLink(p.whatsapp, { nombreProf: p.nombre, nombrePaciente: state.prefs.nombre, mensaje: state.prefs.mensaje });
+      return `<div class="saved-item">
+        <div class="avatar" style="background:${avatarColor(p.id)}" aria-hidden="true">${esc(initials(p.nombre))}</div>
+        <div class="saved-item__info"><strong>${esc(p.nombre)}</strong><span>${esc(p.categoriaLabel)}</span></div>
+        <div class="saved-item__actions">
+          <button type="button" class="btn btn-outline btn-sm" data-open="${esc(p.id)}">Ver</button>
+          ${wa ? `<a class="btn btn-wa btn-sm" href="${esc(wa)}" target="_blank" rel="noopener" aria-label="WhatsApp a ${esc(p.nombre)}"><svg class="i"><use href="#i-whatsapp"/></svg></a>` : ""}
+          <button type="button" class="btn btn-icon btn-sm is-on" data-save="${esc(p.id)}" aria-label="Quitar a ${esc(p.nombre)}"><svg class="i"><use href="#i-heart-fill"/></svg></button>
+        </div></div>`;
+    }).join("");
+  }
+  $("#pref-nombre").value = state.prefs.nombre || "";
+  $("#pref-msg").value = state.prefs.mensaje || "";
+}
+
+$("#form-prefs").addEventListener("submit", (e) => {
+  e.preventDefault();
+  state.prefs = { nombre: $("#pref-nombre").value.trim(), mensaje: $("#pref-msg").value.trim() };
+  writeJSON(LS.prefs, state.prefs);
+  toast("Preferencias guardadas en este dispositivo");
+  render(); renderSaved();
+});
+
+// ------------------------------------------------------------
+// Compartir
+// ------------------------------------------------------------
+async function shareProf(id) {
+  const p = findProf(id); if (!p) return;
+  const url = `${location.origin}${location.pathname}?id=${encodeURIComponent(id)}`;
+  const text = `${p.nombre} (${p.categoriaLabel}) en Ariadna, Red de Salud Mental Paravachasca`;
+  if (navigator.share) {
+    try { await navigator.share({ title: "Ariadna", text, url }); } catch { /* cancelado */ }
+    return;
+  }
+  try { await navigator.clipboard.writeText(url); toast("Enlace copiado"); }
+  catch { prompt("Copiá el enlace:", url); }
+}
+
+// ------------------------------------------------------------
+// Vista de mapa
+// ------------------------------------------------------------
+let bigMap = null, markersLayer = null, meMarker = null;
+
+async function setView(view) {
+  state.view = view;
+  $$(".segmented__btn").forEach((b) => { const on = b.dataset.view === view; b.classList.toggle("is-active", on); b.setAttribute("aria-pressed", on); });
+  $("#grid").hidden = view !== "list";
+  $("#map-view").hidden = view !== "map";
+  if (view === "map") {
+    try {
+      const L = await loadLeaflet();
+      if (!bigMap) {
+        bigMap = createMap(L, $("#map"));
+        markersLayer = L.layerGroup().addTo(bigMap);
+        bigMap.on("popupopen", (e) => {
+          e.popup.getElement()?.querySelector("[data-open]")?.addEventListener("click", (ev) => openFicha(ev.currentTarget.dataset.open));
+        });
+      }
+      setTimeout(() => bigMap.invalidateSize(), 50);
+      renderMapMarkers(currentList());
+    } catch { toast("No se pudo cargar el mapa. Revisá tu conexión.", { type: "error" }); }
+  }
+}
+
+function renderMapMarkers(list) {
+  if (!bigMap || !window.L) return;
+  const L = window.L, icon = terracottaIcon(L);
+  markersLayer.clearLayers();
+  const pts = [];
+  list.filter((p) => p.coords).forEach((p) => {
+    pts.push([p.coords.lat, p.coords.lng]);
+    L.marker([p.coords.lat, p.coords.lng], { icon, title: p.nombre, alt: p.nombre })
+      .bindPopup(`<div class="map-pop"><span>${esc(p.categoriaLabel)}</span><strong>${esc(p.nombre)}</strong>${p.localidad ? `<small>${esc(p.localidad)}</small>` : ""}<button type="button" class="btn btn-primary btn-sm" data-open="${esc(p.id)}">Ver ficha</button></div>`)
+      .addTo(markersLayer);
+  });
+  if (state.here) pts.push([state.here.lat, state.here.lng]);
+  if (pts.length > 1) bigMap.fitBounds(pts, { padding: [40, 40], maxZoom: 14 });
+  else if (pts.length === 1) bigMap.setView(pts[0], 14);
+  else bigMap.setView(MAP_CENTER, 11);
+}
+
+function locateMe() {
+  return new Promise((resolve) => {
+    if (!navigator.geolocation) { toast("Tu navegador no permite ubicarte.", { type: "error" }); return resolve(null); }
+    toast("Buscando tu ubicación…", { timeout: 2500 });
+    navigator.geolocation.getCurrentPosition(
+      (pos) => {
+        state.here = { lat: pos.coords.latitude, lng: pos.coords.longitude };
+        if (bigMap && window.L) {
+          meMarker?.remove();
+          meMarker = window.L.marker([state.here.lat, state.here.lng], { icon: window.L.divIcon({ className: "", html: '<div class="pin-me"></div>', iconSize: [18, 18] }), title: "Tu ubicación" }).addTo(bigMap);
+        }
+        resolve(state.here);
+      },
+      () => { toast("No pudimos acceder a tu ubicación. Podés filtrar por localidad.", { type: "error" }); resolve(null); },
+      { enableHighAccuracy: false, timeout: 10000, maximumAge: 300000 }
+    );
+  });
+}
+
+// ------------------------------------------------------------
+// Filtros
+// ------------------------------------------------------------
+function populateCategorias() {
+  const f = $("#f-categoria"), c = $("#categoria");
+  CATEGORIAS.forEach((cat) => {
+    f.insertAdjacentHTML("beforeend", `<option value="${esc(cat.value)}">${esc(cat.label)}</option>`);
+    c.insertAdjacentHTML("beforeend", `<option value="${esc(cat.value)}">${esc(cat.short)}</option>`);
+  });
+  $("#dl-localidades").innerHTML = LOCALIDADES.map((l) => `<option value="${esc(l)}">`).join("");
+}
+
+function populateLocalidades() {
+  const sel = $("#f-localidad"), current = sel.value;
+  const counts = new Map();
+  state.all.filter((p) => p.activo && p.localidad).forEach((p) => counts.set(p.localidad, (counts.get(p.localidad) || 0) + 1));
+  const locs = [...counts.keys()].sort((a, b) => a.localeCompare(b, "es"));
+  sel.innerHTML = `<option value="">Todo el valle</option>` + locs.map((l) => `<option value="${esc(l)}">${esc(l)} (${counts.get(l)})</option>`).join("");
+  sel.value = locs.includes(current) ? current : "";
+  sel.disabled = !locs.length;
+}
+
+const onSearch = debounce(() => { state.filters.q = $("#input-search").value; render(); }, 150);
+$("#input-search").addEventListener("input", () => { $("#btn-clear-search").hidden = !$("#input-search").value; onSearch(); });
+$("#search-form").addEventListener("submit", (e) => { e.preventDefault(); $("#input-search").blur(); $("#resultados").scrollIntoView({ behavior: "smooth" }); });
+$("#btn-clear-search").addEventListener("click", () => { $("#input-search").value = ""; $("#btn-clear-search").hidden = true; state.filters.q = ""; render(); $("#input-search").focus(); });
+$$("#filters select").forEach((s) => s.addEventListener("change", () => { state.filters[s.dataset.filter] = s.value; render(); }));
+$$(".quick-chips .chip").forEach((c) => c.addEventListener("click", () => {
+  const input = $("#input-search");
+  const words = input.value.split(/\s+/).filter(Boolean);
+  const idx = words.findIndex((w) => fold(w) === fold(c.dataset.q));
+  if (idx >= 0) words.splice(idx, 1); else words.push(c.dataset.q);
+  input.value = words.join(" ");
+  $("#btn-clear-search").hidden = !input.value;
+  state.filters.q = input.value; render();
+}));
+$("#sort").addEventListener("change", async (e) => {
+  if (e.target.value === "near" && !state.here) {
+    const here = await locateMe();
+    if (!here) { e.target.value = state.sort; return; }
+  }
+  state.sort = e.target.value; render();
+});
+$$(".segmented__btn").forEach((b) => b.addEventListener("click", () => setView(b.dataset.view)));
+
+function resetFilters() {
+  state.filters = { q: "", cat: "", mod: "", pub: "", fmt: "", loc: "" };
+  $("#input-search").value = ""; $("#btn-clear-search").hidden = true;
+  $$("#filters select").forEach((s) => (s.value = ""));
+  render();
+}
+$("#btn-reset-filters").addEventListener("click", resetFilters);
+$("#btn-toggle-filters").addEventListener("click", (e) => {
+  const open = $("#search-form").classList.toggle("is-open");
+  e.currentTarget.setAttribute("aria-expanded", String(open));
+});
+
+// ------------------------------------------------------------
+// Delegación de eventos (tarjetas, ficha, guardados, panel)
+// ------------------------------------------------------------
+document.addEventListener("click", (e) => {
+  const t = e.target.closest("[data-open],[data-save],[data-share],[data-edit],[data-delete],[data-verify],[data-toggle-activo],[data-report],[data-action],[data-new]");
+  if (!t) return;
+  const d = t.dataset;
+  if (d.open !== undefined) {
+    if (e.metaKey || e.ctrlKey || e.shiftKey) return; // abrir en pestaña nueva
+    e.preventDefault();
+    ["dlg-guardados", "dlg-panel"].forEach((id) => closeDialog(document.getElementById(id)));
+    setTimeout(() => openFicha(d.open), 0);
+  } else if (d.save !== undefined) toggleSaved(d.save);
+  else if (d.share !== undefined) shareProf(d.share);
+  else if (d.edit !== undefined) openForm(d.edit);
+  else if (d.delete !== undefined) deleteProf(d.delete);
+  else if (d.verify !== undefined) updateFlag(d.verify, "verificado");
+  else if (d.toggleActivo !== undefined) updateFlag(d.toggleActivo, "activo");
+  else if (d.report !== undefined) { $("#report-id").value = d.report; $("#form-report").reset(); $("#report-id").value = d.report; openDialog($("#dlg-report")); }
+  else if (d.new !== undefined) openForm(null);
+  else if (d.action === "retry") { $("#grid").innerHTML = '<div class="card card--skeleton"></div>'; loadProfesionales(); }
+  else if (d.action === "reset-filters") resetFilters();
+  else if (d.action === "open-pro") openPanel();
+  else if (d.action === "open-saved") openSaved();
+  else if (d.action === "focus-search") { $("#input-search").focus({ preventScroll: true }); window.scrollTo({ top: 0, behavior: "smooth" }); }
+  else if (d.action === "toggle-map") { $("#resultados").scrollIntoView({ behavior: "smooth" }); setView(state.view === "map" ? "list" : "map"); }
+  else if (d.action === "login") login();
+  else if (d.action === "logout") logout();
+});
+
+function openSaved() { renderSaved(); openDialog($("#dlg-guardados")); }
+$("#btn-guardados").addEventListener("click", openSaved);
+$("#btn-profesional").addEventListener("click", openPanel);
+
+// ------------------------------------------------------------
+// Reportes
+// ------------------------------------------------------------
+$("#form-report").addEventListener("submit", async (e) => {
+  e.preventDefault();
+  const btn = e.submitter; if (btn) btn.disabled = true;
+  try {
+    const { db, collection, addDoc, serverTimestamp } = await getFirestoreApi();
+    await addDoc(collection(db, "reportes"), {
+      profId: $("#report-id").value,
+      motivo: $("#report-motivo").value,
+      detalle: $("#report-detalle").value.trim().slice(0, 500),
+      createdAt: serverTimestamp()
+    });
+    closeDialog($("#dlg-report"));
+    toast("Gracias. Vamos a revisar la ficha.");
+  } catch (err) {
+    console.error(err);
+    toast("No se pudo enviar el reporte. Intentá más tarde.", { type: "error" });
+  } finally { if (btn) btn.disabled = false; }
+});
+
+// ------------------------------------------------------------
+// Profesionales: sesión y panel
+// ------------------------------------------------------------
+async function onAuthChange(user) {
+  state.user = user;
+  state.isAdmin = false;
+  if (user) {
+    try {
+      const { db, doc, getDoc } = await getFirestoreApi();
+      state.isAdmin = (await getDoc(doc(db, "admins", user.uid))).exists();
+    } catch { state.isAdmin = false; }
+  }
+  $("#btn-profesional-label").textContent = user ? (state.isAdmin ? "Admin" : "Mi espacio") : "Soy profesional";
+  if ($("#dlg-panel").open) renderPanel();
+  if ($("#dlg-ficha").open) { const id = new URLSearchParams(location.search).get("id"); if (id) openFicha(id); }
+}
+
+async function login() {
+  const btn = $("#btn-google"); if (btn) { btn.disabled = true; btn.textContent = "Conectando…"; }
+  try {
+    const { auth, GoogleAuthProvider, signInWithPopup, signInWithRedirect } = await getAuthApi();
+    const provider = new GoogleAuthProvider();
+    provider.setCustomParameters({ prompt: "select_account" });
+    try { await signInWithPopup(auth, provider); }
+    catch (err) {
+      if (["auth/popup-blocked", "auth/operation-not-supported-in-this-environment"].includes(err.code)) await signInWithRedirect(auth, provider);
+      else if (err.code !== "auth/popup-closed-by-user" && err.code !== "auth/cancelled-popup-request") throw err;
+    }
+  } catch (err) {
+    console.error(err);
+    toast("No se pudo iniciar sesión. Probá de nuevo.", { type: "error" });
+  } finally { if (btn) { btn.disabled = false; btn.textContent = "Ingresar con Google"; } }
+}
+
+async function logout() {
+  const { auth, signOut } = await getAuthApi();
+  await signOut(auth);
+  closeDialog($("#dlg-panel"));
+  toast("Sesión cerrada");
+}
+
+async function openPanel() {
+  renderPanel();
+  openDialog($("#dlg-panel"));
+  if (!authApi) { await getAuthApi(); renderPanel(); }
+}
+
+function renderPanel() {
+  const body = $("#panel-body");
+  const u = state.user;
+  if (!authApi) { body.innerHTML = `<p>Cargando…</p>`; return; }
+  if (!u) {
+    body.innerHTML = `<div class="stack">
+      <p>Publicá gratis tu ficha en la Red de Salud Mental de Paravachasca. Las personas te van a contactar directo por WhatsApp.</p>
+      <ul class="stack" style="padding-left:1.2rem;gap:.35rem">
+        <li>Ingresás con tu cuenta de Google (no guardamos contraseñas).</li>
+        <li>Editás o pausás tu ficha cuando quieras.</li>
+        <li>Tu matrícula puede ser verificada por la administración de la red.</li>
+      </ul>
+      <button type="button" id="btn-google" class="btn btn-primary btn-lg" data-action="login">Ingresar con Google</button>
+      <p class="field__hint">Si buscás profesional, no necesitás cuenta: usá el buscador y guardá tus favoritos con el corazón.</p>
+    </div>`;
+    return;
+  }
+  const mine = state.all.filter((p) => p.uid === u.uid);
+  body.innerHTML = `<div class="panel-user">
+      ${u.photoURL ? `<img src="${esc(u.photoURL)}" alt="" referrerpolicy="no-referrer">` : `<div class="avatar">${esc(initials(u.displayName || u.email))}</div>`}
+      <div><strong>${esc(u.displayName || "Profesional")}</strong><br><small class="field__hint">${esc(u.email || "")}${state.isAdmin ? " · Administración" : ""}</small></div>
+    </div>
+    <h3 style="font-family:'DM Sans';font-size:1rem">Mis fichas</h3>
+    <div class="panel-list">${mine.length ? mine.map((p) => `<div class="panel-item">
+        <div><strong>${esc(p.nombre)}</strong><br><small class="field__hint">${esc(p.categoriaLabel)} · ${p.activo ? "Visible" : "Pausada"}${p.verificado ? " · Verificada" : ""}</small></div>
+        <div class="panel-actions">
+          <button type="button" class="btn btn-outline btn-sm" data-open="${esc(p.id)}">Ver</button>
+          <button type="button" class="btn btn-primary btn-sm" data-edit="${esc(p.id)}">Editar</button>
+          <button type="button" class="btn btn-outline btn-sm" data-toggle-activo="${esc(p.id)}">${p.activo ? "Pausar" : "Reactivar"}</button>
+        </div></div>`).join("") : `<p class="field__hint">Todavía no publicaste tu ficha.</p>`}</div>
+    <div class="panel-actions">
+      <button type="button" class="btn btn-primary" data-new>${mine.length ? "Crear otra ficha" : "Crear mi ficha"}</button>
+      <button type="button" class="btn btn-ghost" data-action="logout">Cerrar sesión</button>
+    </div>
+    ${state.isAdmin ? `<p class="note" style="margin-top:1rem">Como administración podés editar, pausar, verificar o eliminar cualquier ficha desde su botón “Ver”. Los reportes llegan a la colección <code>reportes</code> de Firestore.</p>` : ""}`;
+}
+
+// ------------------------------------------------------------
+// Formulario de ficha
+// ------------------------------------------------------------
+let formMap = null, formMarker = null, geocodedFor = "";
+
+function setChecks(name, obj) { $$(`#form-profesional input[name="${name}"]`).forEach((i) => (i.checked = !!obj?.[i.value])); }
+function getChecks(name) { return Object.fromEntries($$(`#form-profesional input[name="${name}"]`).map((i) => [i.value, i.checked])); }
+
+async function openForm(id) {
+  if (!state.user) { openPanel(); return; }
+  const p = id ? findProf(id) : null;
+  if (p && p.uid !== state.user.uid && !state.isAdmin) { toast("Sólo podés editar tus propias fichas.", { type: "error" }); return; }
+  const form = $("#form-profesional");
+  form.reset();
+  $$(".field.has-error", form).forEach((f) => f.classList.remove("has-error"));
+  $$(".field__error", form).forEach((x) => x.remove());
+  $("#form-title").textContent = p ? "Editar ficha" : "Crear mi ficha";
+  $("#anuncio-id").value = p?.id || "";
+  $("#nombre").value = p?.nombre ?? (state.user.displayName || "");
+  $("#matricula").value = p?.matricula || "";
+  $("#categoria").value = p?.categoria || CATEGORIAS[0].value;
+  $("#profesionAfin").value = p?.profesionAfin || "";
+  $("#terapia").value = p?.terapia || "";
+  $("#specialties").value = p?.sintomas || "";
+  setChecks("mod", p?.modalidades); setChecks("pub", p?.atencion); setChecks("fmt", p?.terapias);
+  $("#obras").value = p?.obras.join(", ") || "";
+  $("#precio").value = p?.precio || "";
+  $("#whatsapp").value = p ? (p.whatsapp ? formatWhatsApp(p.whatsapp) : p.whatsappRaw) : "";
+  $("#email-contacto").value = p?.email || (p ? "" : state.user.email || "");
+  $("#instagram").value = p?.instagram || ""; $("#web").value = p?.web || "";
+  $("#linkedin").value = p?.linkedin || ""; $("#facebook").value = p?.facebook || "";
+  $("#localidad").value = p?.localidad || "";
+  $("#direcciones").value = p?.direcciones.join(" · ") || "";
+  $("#aboutMe").value = p?.sobreMi || "";
+  $("#activo").checked = p ? p.activo : true;
+  $("#acepto").checked = !!p;
+  $("#form-lat").value = p?.coords?.lat ?? ""; $("#form-lng").value = p?.coords?.lng ?? "";
+  geocodedFor = p?.coords ? ($("#direcciones").value + $("#localidad").value) : "";
+  updateAfin(); updateWaPreview(); updateAboutCount();
+  closeDialog($("#dlg-ficha"));
+  openDialog($("#dlg-form"));
+  initFormMap(p?.coords || null);
+}
+
+async function initFormMap(coords) {
+  try {
+    const L = await loadLeaflet();
+    if (!formMap) {
+      formMap = createMap(L, $("#form-map"), { zoom: 12 });
+      formMap.on("click", (e) => placeMarker(e.latlng.lat, e.latlng.lng));
+    }
+    if (formMarker) { formMarker.remove(); formMarker = null; }
+    if (coords) { placeMarker(coords.lat, coords.lng); formMap.setView([coords.lat, coords.lng], 16); }
+    else formMap.setView(MAP_CENTER, 12);
+    setTimeout(() => formMap.invalidateSize(), 120);
+  } catch { $("#form-map").textContent = "No se pudo cargar el mapa."; }
+}
+
+function placeMarker(lat, lng) {
+  const L = window.L;
+  if (formMarker) formMarker.setLatLng([lat, lng]);
+  else {
+    formMarker = L.marker([lat, lng], { draggable: true, icon: terracottaIcon(L) }).addTo(formMap);
+    formMarker.on("dragend", () => { const ll = formMarker.getLatLng(); $("#form-lat").value = ll.lat; $("#form-lng").value = ll.lng; });
+  }
+  $("#form-lat").value = lat; $("#form-lng").value = lng;
+}
+
+$("#btn-reset-map").addEventListener("click", () => { formMarker?.remove(); formMarker = null; $("#form-lat").value = ""; $("#form-lng").value = ""; });
+$("#btn-buscar-direccion").addEventListener("click", async (e) => {
+  const dir = $("#direcciones").value.trim(), loc = $("#localidad").value.trim();
+  if (!dir && !loc) { toast("Escribí la dirección o la localidad primero.", { type: "error" }); $("#direcciones").focus(); return; }
+  const btn = e.currentTarget; btn.disabled = true; btn.textContent = "Buscando…";
+  const c = await geocode(dir, loc);
+  btn.disabled = false; btn.textContent = "Ubicar dirección en el mapa";
+  if (c && formMap) { placeMarker(c.lat, c.lng); formMap.setView([c.lat, c.lng], 16); geocodedFor = dir + loc; toast("Ubicación encontrada. Podés arrastrar el marcador para ajustarla."); }
+  else toast("No la encontramos. Tocá el mapa para marcarla a mano.", { type: "error" });
+});
+
+function updateAfin() {
+  const afin = $("#categoria").value === "Afín a la salud mental";
+  $("#field-afin").hidden = !afin;
+  $("#profesionAfin").required = afin;
+}
+function updateWaPreview() {
+  const raw = $("#whatsapp").value, n = normalizeWhatsApp(raw), hint = $("#whatsapp-preview");
+  hint.classList.remove("is-ok", "is-err");
+  if (!raw.trim()) { hint.textContent = "Con característica. Lo convertimos solo al formato internacional."; return; }
+  if (n) { hint.innerHTML = `✓ Se verá como <strong>${esc(formatWhatsApp(n))}</strong> · <a href="https://wa.me/${n}" target="_blank" rel="noopener">probar</a>`; hint.classList.add("is-ok"); }
+  else { hint.textContent = "Revisá el número: incluí la característica (ej: 3547 o 351) sin el 0."; hint.classList.add("is-err"); }
+}
+function updateAboutCount() { $("#about-count").textContent = $("#aboutMe").value.length; }
+$("#categoria").addEventListener("change", updateAfin);
+$("#whatsapp").addEventListener("input", updateWaPreview);
+$("#aboutMe").addEventListener("input", updateAboutCount);
+
+function fieldError(el, msg) {
+  const field = el.closest(".field") || el.closest(".check")?.parentElement;
+  if (!field) return;
+  field.classList.add("has-error");
+  if (!field.querySelector(".field__error")) field.insertAdjacentHTML("beforeend", `<small class="field__error">${esc(msg)}</small>`);
+}
+
+function validateForm() {
+  const form = $("#form-profesional");
+  $$(".field.has-error", form).forEach((f) => f.classList.remove("has-error"));
+  $$(".field__error", form).forEach((x) => x.remove());
+  const errors = [];
+  const req = (id, msg) => { const el = $("#" + id); if (!el.value.trim()) { fieldError(el, msg); errors.push(el); } };
+  req("nombre", "Completá tu nombre.");
+  req("matricula", "La matrícula es obligatoria.");
+  req("terapia", "Contanos tu enfoque.");
+  if (!$("#field-afin").hidden) req("profesionAfin", "Indicá tu profesión.");
+  if (!normalizeWhatsApp($("#whatsapp").value)) { fieldError($("#whatsapp"), "Número inválido."); errors.push($("#whatsapp")); }
+  const em = $("#email-contacto").value.trim();
+  if (em && !safeEmail(em)) { fieldError($("#email-contacto"), "Email inválido."); errors.push($("#email-contacto")); }
+  for (const [name, group, msg] of [["mod", "g-modalidad", "Elegí al menos una modalidad."], ["pub", "g-atencion", "Elegí al menos una franja de edad."], ["fmt", "g-terapias", "Elegí al menos un formato."]]) {
+    if (!Object.values(getChecks(name)).some(Boolean)) { const g = $("#" + group); fieldError(g, msg); errors.push(g.querySelector("input")); }
+  }
+  for (const id of ["instagram", "web", "linkedin", "facebook"]) {
+    const v = $("#" + id).value.trim();
+    if (v && !safeUrl(v, id)) { fieldError($("#" + id), "Link inválido."); errors.push($("#" + id)); }
+  }
+  if (!$("#acepto").checked) { fieldError($("#acepto"), "Necesitamos tu confirmación."); errors.push($("#acepto")); }
+  if (errors.length) { errors[0].focus(); errors[0].scrollIntoView({ block: "center", behavior: "smooth" }); }
+  return !errors.length;
+}
+
+$("#form-profesional").addEventListener("submit", async (e) => {
+  e.preventDefault();
+  if (!state.user) return openPanel();
+  if (!validateForm()) { toast("Revisá los campos marcados.", { type: "error" }); return; }
+  const btn = $("#btn-submit"); btn.disabled = true; btn.textContent = "Guardando…";
+
+  const id = $("#anuncio-id").value;
+  const prev = id ? findProf(id) : null;
+  const dir = $("#direcciones").value.trim(), loc = $("#localidad").value.trim();
+  let coordenadas = null;
+  const lat = parseFloat($("#form-lat").value), lng = parseFloat($("#form-lng").value);
+  if (Number.isFinite(lat) && Number.isFinite(lng)) coordenadas = { lat, lng };
+  else if (dir && geocodedFor !== dir + loc) coordenadas = await geocode(dir, loc);
+
+  const modalidades = getChecks("mod");
+  const categoria = $("#categoria").value;
+  const data = {
+    uid: prev?.uid || state.user.uid,
+    nombre: $("#nombre").value.trim(),
+    matricula: $("#matricula").value.trim(),
+    categoria,
+    profesionAfin: categoria === "Afín a la salud mental" ? $("#profesionAfin").value.trim() : "",
+    terapia: $("#terapia").value.trim(),
+    sintomas: $("#specialties").value.trim(),
+    modalidades,
+    modalidad: modalidadLegacy(modalidades),
+    atencion: getChecks("pub"),
+    terapias: getChecks("fmt"),
+    obras_array: splitList($("#obras").value).slice(0, 30),
+    precio: $("#precio").value.trim(),
+    whatsapp: normalizeWhatsApp($("#whatsapp").value),
+    email: safeEmail($("#email-contacto").value) || "",
+    instagram: safeUrl($("#instagram").value, "instagram") || "",
+    web: safeUrl($("#web").value) || "",
+    linkedin: safeUrl($("#linkedin").value) || "",
+    facebook: safeUrl($("#facebook").value, "facebook") || "",
+    localidad: loc,
+    direcciones_array: dir ? [dir] : [],
+    coordenadas,
+    sobreMi: $("#aboutMe").value.trim(),
+    activo: $("#activo").checked,
+    verificado: prev?.verificado || false
+  };
+
+  try {
+    const api = await getFirestoreApi();
+    const { db, doc, collection, setDoc, addDoc, serverTimestamp, getDoc } = api;
+    data.updatedAt = serverTimestamp();
+    if (id) {
+      // setDoc reemplaza el documento completo (limpia campos viejos), conservando la fecha de alta.
+      const current = await getDoc(doc(db, "profesionales", id));
+      const createdAt = current.exists() ? current.data().createdAt : null;
+      if (createdAt) data.createdAt = createdAt;
+      await setDoc(doc(db, "profesionales", id), data);
+      toast("¡Ficha actualizada!");
+    } else {
+      data.createdAt = serverTimestamp();
+      const ref = await addDoc(collection(db, "profesionales"), data);
+      toast("¡Tu ficha ya está publicada!", { action: { label: "Ver", run: () => openFicha(ref.id) }, timeout: 7000 });
+    }
+    closeDialog($("#dlg-form"));
+    await loadProfesionales();
+    if ($("#dlg-panel").open) renderPanel();
+  } catch (err) {
+    console.error(err);
+    toast(err.code === "permission-denied" ? "No tenés permiso para guardar esta ficha." : "No se pudo guardar. Revisá tu conexión e intentá de nuevo.", { type: "error", timeout: 6000 });
+  } finally { btn.disabled = false; btn.textContent = "Guardar ficha"; }
+});
+
+async function deleteProf(id) {
+  const p = findProf(id);
+  if (!p || !confirm(`¿Eliminar definitivamente la ficha de ${p.nombre}? Si sólo querés dejar de recibir consultas, podés pausarla.`)) return;
+  try {
+    const { db, doc, deleteDoc } = await getFirestoreApi();
+    await deleteDoc(doc(db, "profesionales", id));
+    closeDialog($("#dlg-ficha"));
+    toast("Ficha eliminada");
+    state.saved.delete(id); writeJSON(LS.saved, [...state.saved]); updateSavedCount();
+    await loadProfesionales();
+    if ($("#dlg-panel").open) renderPanel();
+  } catch (err) { console.error(err); toast("No se pudo eliminar.", { type: "error" }); }
+}
+
+/** Arma el documento completo de Firestore a partir de una ficha normalizada. */
+function toDoc(p) {
+  return {
+    uid: p.uid, nombre: p.nombre, matricula: p.matricula, categoria: p.categoria, profesionAfin: p.profesionAfin,
+    terapia: p.terapia, sintomas: p.sintomas, modalidades: p.modalidades, modalidad: modalidadLegacy(p.modalidades),
+    atencion: p.atencion, terapias: p.terapias, obras_array: p.obras, precio: p.precio, whatsapp: p.whatsapp,
+    email: p.email || "", instagram: p.instagram || "", web: p.web || "", linkedin: p.linkedin || "", facebook: p.facebook || "",
+    localidad: p.localidad, direcciones_array: p.direcciones.slice(0, 3), coordenadas: p.coords, sobreMi: p.sobreMi,
+    activo: p.activo, verificado: p.verificado
+  };
+}
+
+async function updateFlag(id, field) {
+  const p = findProf(id); if (!p) return;
+  try {
+    const { db, doc, getDoc, setDoc, serverTimestamp } = await getFirestoreApi();
+    const ref = doc(db, "profesionales", id);
+    const current = await getDoc(ref);
+    const data = { ...toDoc(p), [field]: !p[field], updatedAt: serverTimestamp() };
+    if (current.exists() && current.data().createdAt) data.createdAt = current.data().createdAt;
+    await setDoc(ref, data);
+    toast(field === "activo" ? (p.activo ? "Ficha pausada: no aparece en el listado" : "Ficha visible otra vez") : (p.verificado ? "Verificación quitada" : "Matrícula verificada"));
+    await loadProfesionales();
+    if ($("#dlg-ficha").open) openFicha(id);
+    if ($("#dlg-panel").open) renderPanel();
+  } catch (err) {
+    console.error(err);
+    toast(err.code === "permission-denied" ? "No se pudo actualizar: a la ficha le faltan datos obligatorios. Editala y guardala." : "No se pudo actualizar.", { type: "error", timeout: 6000 });
+  }
+}
+
+// ------------------------------------------------------------
+// Instalación (PWA)
+// ------------------------------------------------------------
+let deferredInstall = null;
+const isStandalone = () => matchMedia("(display-mode: standalone)").matches || navigator.standalone === true;
+const isIOS = /iphone|ipad|ipod/i.test(navigator.userAgent) || (navigator.platform === "MacIntel" && navigator.maxTouchPoints > 1);
+
+window.addEventListener("beforeinstallprompt", (e) => { e.preventDefault(); deferredInstall = e; $("#btn-install").hidden = false; });
+window.addEventListener("appinstalled", () => { $("#btn-install").hidden = true; deferredInstall = null; toast("¡Ariadna quedó instalada!"); });
+if (isIOS && !isStandalone()) $("#btn-install").hidden = false;
+$("#btn-install").addEventListener("click", async () => {
+  if (deferredInstall) {
+    deferredInstall.prompt();
+    await deferredInstall.userChoice.catch(() => null);
+    deferredInstall = null; $("#btn-install").hidden = true;
+  } else openDialog($("#dlg-ios"));
+});
+
+function registerSW() {
+  if (!("serviceWorker" in navigator) || location.protocol === "file:") return;
+  navigator.serviceWorker.register("sw.js").then((reg) => {
+    const ask = (w) => toast("Hay una versión nueva de Ariadna.", { action: { label: "Actualizar", run: () => w.postMessage("skip-waiting") }, timeout: 0 });
+    if (reg.waiting && navigator.serviceWorker.controller) ask(reg.waiting);
+    reg.addEventListener("updatefound", () => {
+      const w = reg.installing;
+      w?.addEventListener("statechange", () => { if (w.state === "installed" && navigator.serviceWorker.controller) ask(w); });
+    });
+  }).catch((e) => console.warn("SW:", e));
+  let reloaded = false;
+  navigator.serviceWorker.addEventListener("controllerchange", () => { if (!reloaded) { reloaded = true; location.reload(); } });
+}
+
+window.addEventListener("online", () => { $("#offline-note").hidden = true; loadProfesionales(); });
+window.addEventListener("offline", () => { $("#offline-note").hidden = false; });
+
+// ------------------------------------------------------------
+// Animación de inicio
+// ------------------------------------------------------------
+const introStart = performance.now();
+function hideIntro() {
+  const intro = $("#intro"); if (!intro || intro.classList.contains("is-done")) return;
+  const min = matchMedia("(prefers-reduced-motion: reduce)").matches ? 0 : intro.classList.contains("is-quick") ? 550 : 1900; // deja terminar el dibujo del hilo
+  setTimeout(() => {
+    intro.classList.add("is-done");
+    setTimeout(() => intro.remove(), 700);
+  }, Math.max(0, min - (performance.now() - introStart)));
+}
+setTimeout(hideIntro, 3500); // nunca bloquea más de 3,5 s
+
+// ------------------------------------------------------------
+// Inicio
+// ------------------------------------------------------------
+$("#year").textContent = new Date().getFullYear();
+populateCategorias();
+updateSavedCount();
+loadProfesionales().then(() => {
+  const id = new URLSearchParams(location.search).get("id");
+  const params = new URLSearchParams(location.search);
+  if (params.get("vista") === "mapa") setView("map");
+  if (id) { if (findProf(id)) openFicha(id, { replace: true }); else history.replaceState({}, "", location.pathname); }
+  // Restaurar la sesión del profesional en segundo plano (sin frenar la carga)
+  const idle = window.requestIdleCallback || ((fn) => setTimeout(fn, 1200));
+  idle(() => getAuthApi().catch(() => {}));
+});
+registerSW();
