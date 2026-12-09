@@ -165,6 +165,12 @@
                 <option value="">Todo el valle</option>
               </select>
             </div>
+            <div class="filter">
+              <label for="f-extra">Más opciones</label>
+              <select id="f-extra" data-filter="extra">
+                <option value="">Todas</option>
+              </select>
+            </div>
           </div>
 
           <div class="quick-chips" aria-label="Búsquedas frecuentes">
@@ -227,6 +233,71 @@
       </ol>
     </section>
 
+    <!-- GUÍA: ¿A QUIÉN CONSULTO? -->
+    <section class="guide" id="a-quien-consulto" aria-labelledby="guide-title">
+      <div class="guide__inner">
+        <h2 id="guide-title" class="section-title">¿A quién consulto?</h2>
+        <p class="guide__lead">Una orientación general para dar el primer paso. Ante la duda, una primera entrevista con psicología o con tu médico/a de cabecera puede ayudarte a ordenar qué necesitás.</p>
+        <div class="guide__grid">
+          <article class="guide__card">
+            <h3>Psicología</h3>
+            <p>Espacio de escucha y tratamiento por la palabra. Para angustia, ansiedad, duelos, crisis vitales, problemas en los vínculos, la crianza o el trabajo.</p>
+            <button type="button" class="btn btn-link" data-cat="Psicólogo/a">Ver profesionales de psicología →</button>
+          </article>
+          <article class="guide__card">
+            <h3>Psiquiatría</h3>
+            <p>Médicos/as especialistas en salud mental. Evalúan y, si hace falta, indican y controlan medicación. Suelen trabajar en conjunto con psicología.</p>
+            <button type="button" class="btn btn-link" data-cat="Psiquiatra">Ver profesionales de psiquiatría →</button>
+          </article>
+          <article class="guide__card">
+            <h3>Acompañamiento terapéutico</h3>
+            <p>Acompaña en la vida cotidiana (casa, escuela, salidas) como parte de un tratamiento, generalmente indicado por el equipo tratante.</p>
+            <button type="button" class="btn btn-link" data-cat="Acompañante Terapéutico">Ver acompañantes terapéuticos →</button>
+          </article>
+          <article class="guide__card">
+            <h3>Psicopedagogía</h3>
+            <p>Para dificultades en el aprendizaje, la atención o la escolaridad, en infancias, adolescencias y personas adultas.</p>
+            <button type="button" class="btn btn-link" data-cat="Psicopedagogo/a">Ver psicopedagogos/as →</button>
+          </article>
+        </div>
+      </div>
+    </section>
+
+    <!-- PREGUNTAS FRECUENTES -->
+    <section class="faq" id="preguntas-frecuentes" aria-labelledby="faq-title">
+      <h2 id="faq-title" class="section-title">Preguntas frecuentes</h2>
+      <div class="faq__list">
+        <details>
+          <summary>¿Ariadna cobra algo?</summary>
+          <p>No. Buscar y contactar es gratis, y publicar una ficha también. Los honorarios los acordás directamente con cada profesional.</p>
+        </details>
+        <details>
+          <summary>¿Cómo sé que es un profesional matriculado?</summary>
+          <p>Cada ficha muestra su matrícula. Las que tienen la marca <strong>“Verificada”</strong> fueron revisadas por la administración de la red. Igualmente podés consultar el padrón del colegio profesional correspondiente.</p>
+        </details>
+        <details>
+          <summary>¿Atienden por obra social?</summary>
+          <p>Depende de cada profesional. Buscá el nombre de tu obra social (por ejemplo “Apross”) o elegí “Emite factura” en “Más opciones” si querés pedir reintegro.</p>
+        </details>
+        <details>
+          <summary>¿Hay opciones de bajo costo?</summary>
+          <p>Algunas personas ofrecen valor social u honorarios accesibles, o la primera consulta sin cargo. Usá el filtro “Más opciones”. También podés consultar en el centro de salud o el hospital de tu localidad, donde la atención es gratuita.</p>
+        </details>
+        <details>
+          <summary>¿Qué datos míos guarda Ariadna?</summary>
+          <p>Ninguno. No necesitás cuenta para buscar. Tus guardados y tu nombre para el mensaje quedan sólo en tu dispositivo, y la conversación es directamente por WhatsApp. <a href="privacidad.html">Más detalles</a>.</p>
+        </details>
+        <details>
+          <summary>Escribí y no me respondieron, ¿qué hago?</summary>
+          <p>Esperá uno o dos días hábiles y probá con otra persona de la lista. Si el número no funciona, avisanos con “Reportar” en la ficha así la corregimos.</p>
+        </details>
+        <details>
+          <summary>Soy profesional, ¿cómo me sumo?</summary>
+          <p>Tocá “Soy profesional”, ingresá con Google y completá tu ficha. En tu espacio vas a ver cuántas personas la visitaron y te escribieron, y consejos para completarla.</p>
+        </details>
+      </div>
+    </section>
+
     <!-- AYUDA URGENTE -->
     <section class="urgent" id="ayuda-urgente" aria-labelledby="urgent-title">
       <div class="urgent__inner">
@@ -261,6 +332,12 @@
         <p><strong>Ariadna</strong> · Red de Salud Mental Paravachasca</p>
       </div>
       <p class="site-footer__legal">Ariadna es un directorio comunitario: no brinda atención, no intermedia turnos ni cobra comisiones. Cada profesional es responsable de la información que publica. Si ves algo incorrecto, usá “Reportar” en la ficha.</p>
+      <nav class="site-footer__links" aria-label="Información">
+        <a href="#a-quien-consulto">¿A quién consulto?</a>
+        <a href="#preguntas-frecuentes">Preguntas frecuentes</a>
+        <a href="#ayuda-urgente">Ayuda urgente</a>
+        <a href="privacidad.html">Privacidad y términos</a>
+      </nav>
       <p class="site-footer__copy">© <span id="year"></span> Ariadna</p>
     </div>
 
@@ -388,6 +465,14 @@
             <label class="check"><input type="checkbox" name="fmt" value="grupal"> Grupal</label>
           </div>
         </div>
+        <div class="field">
+          <span class="label">Además…</span>
+          <div class="checks" id="g-extras"></div>
+        </div>
+        <div class="field">
+          <label for="horarios">Días y horarios</label>
+          <input id="horarios" maxlength="120" placeholder="Ej: Lunes a viernes de 9 a 19 · Sábados por la mañana">
+        </div>
         <div class="row">
           <div class="field"><label for="obras">Obras sociales / prepagas</label><input id="obras" maxlength="240" placeholder="Separadas por coma: Apross, OSDE, Particular…"></div>
           <div class="field"><label for="precio">Valor de la sesión</label><input id="precio" maxlength="60" placeholder="Ej: $20.000 · A convenir · Consultar"></div>
@@ -446,7 +531,7 @@
           <small class="field__hint"><span id="about-count">0</span>/1200</small>
         </div>
         <label class="check check--block"><input type="checkbox" id="activo" checked> Ficha visible (destildá para pausarla si no estás tomando pacientes)</label>
-        <label class="check check--block"><input type="checkbox" id="acepto" required> Declaro que la información es veraz y que mi matrícula está vigente. *</label>
+        <label class="check check--block"><input type="checkbox" id="acepto" required> Declaro que la información es veraz, que mi matrícula está vigente y acepto los <a href="privacidad.html" target="_blank" rel="noopener">términos de uso</a>. *</label>
       </fieldset>
 
       <div class="form-actions">
@@ -514,6 +599,7 @@
       <symbol id="i-phone" viewBox="0 0 24 24"><path fill="none" stroke="currentColor" stroke-width="2" stroke-linejoin="round" d="M5 3h4l2 5-2.5 1.5a11 11 0 0 0 6 6L16 13l5 2v4a2 2 0 0 1-2 2A16 16 0 0 1 3 5a2 2 0 0 1 2-2Z"/></symbol>
       <symbol id="i-pin" viewBox="0 0 24 24"><g fill="none" stroke="currentColor" stroke-width="2"><path d="M12 21s-7-6.1-7-11.5a7 7 0 0 1 14 0C19 14.9 12 21 12 21Z"/><circle cx="12" cy="9.5" r="2.5"/></g></symbol>
       <symbol id="i-check" viewBox="0 0 24 24"><path fill="none" stroke="currentColor" stroke-width="2.4" stroke-linecap="round" stroke-linejoin="round" d="m5 12 5 5 9-10"/></symbol>
+      <symbol id="i-clock" viewBox="0 0 24 24"><g fill="none" stroke="currentColor" stroke-width="2" stroke-linecap="round"><circle cx="12" cy="12" r="9"/><path d="M12 7v5l3 2"/></g></symbol>
       <symbol id="i-flag" viewBox="0 0 24 24"><path fill="none" stroke="currentColor" stroke-width="2" stroke-linecap="round" stroke-linejoin="round" d="M5 21V4m0 0h11l-2 4 2 4H5"/></symbol>
       <symbol id="i-whatsapp" viewBox="0 0 24 24"><path fill="currentColor" d="M12.04 2C6.58 2 2.13 6.45 2.13 11.91c0 1.75.46 3.45 1.32 4.95L2.05 22l5.25-1.38c1.45.79 3.08 1.21 4.74 1.21 5.46 0 9.91-4.45 9.91-9.91C21.95 6.45 17.5 2 12.04 2Zm4.52 11.99c-.25-.12-1.47-.72-1.69-.81-.23-.08-.39-.12-.56.13-.16.25-.64.81-.78.97-.15.17-.29.19-.54.06-.25-.12-1.05-.39-1.99-1.23-.74-.66-1.23-1.47-1.38-1.72-.14-.25-.01-.38.11-.51.11-.11.25-.29.37-.43.13-.15.17-.25.25-.42.08-.17.04-.31-.02-.43-.06-.13-.56-1.35-.77-1.84-.2-.48-.41-.42-.56-.43h-.48c-.17 0-.43.06-.66.31-.22.25-.86.85-.86 2.07s.89 2.4 1.01 2.56c.12.17 1.75 2.67 4.23 3.74.59.26 1.05.41 1.41.52.59.19 1.13.16 1.56.1.48-.07 1.47-.6 1.67-1.18.21-.58.21-1.07.14-1.18-.06-.1-.22-.16-.47-.28Z"/></symbol>
       <symbol id="i-instagram" viewBox="0 0 24 24"><g fill="none" stroke="currentColor" stroke-width="2"><rect x="3" y="3" width="18" height="18" rx="5"/><circle cx="12" cy="12" r="4"/><circle cx="17.5" cy="6.5" r="1" fill="currentColor"/></g></symbol>

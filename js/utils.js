@@ -132,8 +132,23 @@ const SINONIMOS = {
   grupal: "grupal grupos grupo",
   presencial: "presencial consultorio",
   online: "online virtual videollamada distancia",
-  domicilio: "domicilio a domicilio"
+  domicilio: "domicilio a domicilio",
+  primeraSinCargo: "primera consulta sin cargo gratis gratuita entrevista",
+  valorSocial: "valor social honorarios accesibles diferenciados económico economico",
+  factura: "factura reintegro recibo",
+  accesible: "accesible silla de ruedas discapacidad rampa planta baja",
+  lsa: "lengua de señas lsa sordos hipoacusia"
 };
+
+/** Datos extra que puede marcar cada profesional (clave → etiqueta). */
+export const EXTRAS = [
+  ["primeraSinCargo", "1ª consulta sin cargo"],
+  ["valorSocial", "Valor social / honorarios accesibles"],
+  ["factura", "Emite factura (reintegros)"],
+  ["accesible", "Consultorio accesible"],
+  ["lsa", "Lengua de señas"]
+];
+export const EXTRAS_KEYS = EXTRAS.map(([k]) => k);
 
 /**
  * Convierte un documento de Firestore (formato viejo o nuevo) al modelo que usa la UI.
@@ -173,6 +188,8 @@ export function normalizeProfesional(id, raw) {
     modalidades,
     atencion: { ninos: !!r.atencion?.ninos, adolescentes: !!r.atencion?.adolescentes, adultos: !!r.atencion?.adultos, terceraEdad: !!r.atencion?.terceraEdad },
     terapias: { individual: !!r.terapias?.individual, pareja: !!r.terapias?.pareja, familia: !!r.terapias?.familia, grupal: !!r.terapias?.grupal },
+    extras: Object.fromEntries(EXTRAS_KEYS.map((k) => [k, !!r.extras?.[k]])),
+    horarios: String(r.horarios ?? "").trim(),
     obras,
     precio: String(r.precio ?? "").trim(),
     whatsapp: normalizeWhatsApp(r.whatsapp),
@@ -193,9 +210,9 @@ export function normalizeProfesional(id, raw) {
   };
 
   const extra = [];
-  for (const [k, v] of Object.entries({ ...p.atencion, ...p.terapias, ...p.modalidades })) if (v) extra.push(SINONIMOS[k] || k);
+  for (const [k, v] of Object.entries({ ...p.atencion, ...p.terapias, ...p.modalidades, ...p.extras })) if (v) extra.push(SINONIMOS[k] || k);
   p._haystack = fold([p.nombre, p.categoriaLabel, p.categoria, p.terapia, p.sintomas, p.obras.join(" "),
-    p.localidad, p.direcciones.join(" "), p.sobreMi, p.precio, extra.join(" ")].join(" "));
+    p.localidad, p.direcciones.join(" "), p.sobreMi, p.precio, p.horarios, extra.join(" ")].join(" "));
   return p;
 }
 
@@ -223,6 +240,26 @@ export function formatosLabel(t) {
   return [t.individual && "Individual", t.pareja && "Pareja", t.familia && "Familia", t.grupal && "Grupal"].filter(Boolean);
 }
 
+/**
+ * Qué tan completa está una ficha (0–100) y qué le falta, para orientar al profesional.
+ * Cada consejo explica por qué importa para quien busca.
+ */
+export function completitud(p) {
+  const soloRemoto = !p.modalidades.presencial;
+  const checks = [
+    [p.sobreMi.length >= 120, "Escribí una presentación de al menos 3 líneas en “Sobre mí”: es lo que más leen las personas antes de escribir."],
+    [!!p.localidad, "Indicá tu localidad para aparecer en el filtro por zona."],
+    [soloRemoto || !!p.coords, "Marcá tu consultorio en el mapa para aparecer en la vista Mapa y en “más cerca mío”."],
+    [!!p.sintomas, "Sumá las temáticas que trabajás (ansiedad, duelo, TEA…): mejora mucho cómo te encuentran."],
+    [p.obras.length > 0, "Indicá obras sociales o “Particular”: es de lo primero que se busca."],
+    [!!p.precio, "Contá el valor de la sesión o “A convenir”: da confianza y ahorra consultas."],
+    [!!p.horarios, "Agregá días y horarios de atención."],
+    [!!(p.instagram || p.web || p.linkedin || p.facebook || p.email), "Sumá una red, web o email para quienes quieran conocerte más."]
+  ];
+  const ok = checks.filter(([v]) => v).length;
+  return { pct: Math.round((ok / checks.length) * 100), tips: checks.filter(([v]) => !v).map(([, t]) => t) };
+}
+
 /** Filtra según búsqueda libre (todas las palabras deben aparecer) y filtros. */
 export function filterProfesionales(list, f) {
   const tokens = fold(f.q).split(/\s+/).filter((t) => t.length > 1 || /\d/.test(t));
@@ -233,6 +270,7 @@ export function filterProfesionales(list, f) {
     if (f.pub && !p.atencion[f.pub]) return false;
     if (f.fmt && !p.terapias[f.fmt]) return false;
     if (f.loc && fold(p.localidad) !== fold(f.loc)) return false;
+    if (f.extra && !p.extras[f.extra]) return false;
     return tokens.every((t) => p._haystack.includes(t));
   });
 }

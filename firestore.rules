@@ -14,12 +14,13 @@ service cloud.firestore {
     }
     function str(v, min, max) { return v is string && v.size() >= min && v.size() <= max; }
     function optStr(d, k, max) { return !(k in d) || (d[k] is string && d[k].size() <= max); }
-    function boolMap(m) { return m is map && m.keys().hasOnly(['ninos','adolescentes','adultos','terceraEdad','individual','pareja','familia','grupal','presencial','online','domicilio']); }
+    function boolMap(m) { return m is map && m.keys().hasOnly(['ninos','adolescentes','adultos','terceraEdad','individual','pareja','familia','grupal','presencial','online','domicilio','primeraSinCargo','valorSocial','factura','accesible','lsa']); }
+    function counter(d, k) { return !(k in d) || (d[k] is int && d[k] >= 0); }
 
     function validProfesional(d) {
       return d.keys().hasOnly([
           'uid','nombre','matricula','categoria','profesionAfin','terapia','sintomas',
-          'modalidades','modalidad','atencion','terapias','obras_array','precio',
+          'modalidades','modalidad','atencion','terapias','extras','horarios','obras_array','precio',
           'whatsapp','email','instagram','web','linkedin','facebook',
           'localidad','direcciones_array','coordenadas','sobreMi',
           'activo','verificado','createdAt','updatedAt'])
@@ -32,7 +33,8 @@ service cloud.firestore {
         && optStr(d, 'profesionAfin', 60) && optStr(d, 'sintomas', 240) && optStr(d, 'modalidad', 20)
         && optStr(d, 'precio', 60) && optStr(d, 'email', 100) && optStr(d, 'instagram', 220)
         && optStr(d, 'web', 220) && optStr(d, 'linkedin', 220) && optStr(d, 'facebook', 220)
-        && optStr(d, 'localidad', 60) && optStr(d, 'sobreMi', 1200)
+        && optStr(d, 'localidad', 60) && optStr(d, 'sobreMi', 1200) && optStr(d, 'horarios', 120)
+        && (!('extras' in d) || boolMap(d.extras))
         && (!('obras_array' in d) || (d.obras_array is list && d.obras_array.size() <= 30))
         && (!('direcciones_array' in d) || (d.direcciones_array is list && d.direcciones_array.size() <= 3))
         && (!('coordenadas' in d) || d.coordenadas == null || (d.coordenadas.lat is number && d.coordenadas.lng is number))
@@ -59,6 +61,23 @@ service cloud.firestore {
         && request.resource.data.get('createdAt', null) == resource.data.get('createdAt', null);
 
       allow delete: if signedIn() && (resource.data.uid == request.auth.uid || isAdmin());
+    }
+
+    // ---------- Estadísticas anónimas: visitas y contactos por ficha ----------
+    // Cualquiera puede sumar de a 1 (sin datos personales); lectura pública.
+    match /stats/{id} {
+      allow read: if true;
+      allow create: if exists(/databases/$(database)/documents/profesionales/$(id))
+        && request.resource.data.keys().hasOnly(['vistas','contactos'])
+        && request.resource.data.size() == 1
+        && (request.resource.data.get('vistas', 1) == 1) && (request.resource.data.get('contactos', 1) == 1);
+      allow update: if request.resource.data.keys().hasOnly(['vistas','contactos'])
+        && counter(request.resource.data, 'vistas') && counter(request.resource.data, 'contactos')
+        && request.resource.data.get('vistas', 0) - resource.data.get('vistas', 0)
+           + request.resource.data.get('contactos', 0) - resource.data.get('contactos', 0) == 1
+        && request.resource.data.get('vistas', 0) >= resource.data.get('vistas', 0)
+        && request.resource.data.get('contactos', 0) >= resource.data.get('contactos', 0);
+      allow delete: if isAdmin();
     }
 
     // ---------- Reportes de fichas: cualquiera crea, sólo admin lee ----------

@@ -1,9 +1,9 @@
 // Service worker de Ariadna: app instalable y usable sin conexión.
-const VERSION = "ariadna-v3.0.0";
+const VERSION = "ariadna-v3.1.0";
 const SHELL = [
   "./", "index.html", "css/styles.css",
   "js/app.js", "js/utils.js", "js/config.js", "js/map.js",
-  "manifest.webmanifest", "icons/favicon.svg", "icons/icon-192.png", "icons/icon-512.png"
+  "privacidad.html", "manifest.webmanifest", "icons/favicon.svg", "icons/logo.svg", "icons/icon-192.png", "icons/icon-512.png"
 ];
 const RUNTIME = "ariadna-runtime";
 const CDN = ["www.gstatic.com", "fonts.googleapis.com", "fonts.gstatic.com", "unpkg.com"];

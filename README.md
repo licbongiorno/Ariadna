@@ -11,11 +11,14 @@ Sitio: https://ariadna-delta.vercel.app/
 - **Buscador inteligente**: todas las palabras, sin importar tildes ni mayúsculas, y con sinónimos ("niños" encuentra "infancia", "virtual" encuentra "online"). Filtros por profesión, modalidad, edad, formato y localidad, más atajos frecuentes (Ansiedad, Duelo, Apross…).
 - **Vista mapa** con los consultorios y orden **"más cerca mío"** (la ubicación no se guarda en ningún lado).
 - **Orden aleatorio estable por defecto**: nadie queda siempre último por su apellido.
-- **Ficha completa** con link propio para compartir (`?id=…`), "Cómo llegar", redes y "Reportar".
+- **Ficha completa** con link propio para compartir (`?id=…`), horarios, "1ª consulta sin cargo", "valor social", "emite factura", "consultorio accesible", "lengua de señas", botón **Llamar**, "Cómo llegar", redes y "Reportar".
+- **Búsquedas compartibles**: los filtros quedan en la dirección (ej. `/?cat=Psiquiatra&localidad=Alta Gracia`) para difundir en redes.
+- **"¿A quién consulto?"** (diferencias entre psicología, psiquiatría, AT y psicopedagogía) y **preguntas frecuentes**.
 - **Guardados sin cuenta**: los favoritos y el nombre para el mensaje de WhatsApp quedan sólo en el dispositivo.
 - **Ayuda urgente siempre visible**: barra superior y sección con líneas gratuitas 24 h.
-- **Panel profesional** (con Google): crear, editar, pausar o eliminar la ficha. Vista previa del número de WhatsApp.
-- **Administración**: verificar matrículas, editar o eliminar cualquier ficha, ver reportes.
+- **Panel profesional** (con Google): crear, editar, pausar o eliminar la ficha, ver **visitas y contactos** (contador anónimo) y un **medidor de ficha completa** con consejos.
+- **Administración**: reportes recibidos (con "Resolver"), fichas sin verificar, y edición o baja de cualquier ficha.
+- **Privacidad y términos** (`privacidad.html`), página 404, `robots.txt`, `sitemap.xml` y datos estructurados para buscadores.
 - **App instalable (PWA)**: Android, iOS y escritorio, funciona sin conexión, ícono propio y atajos.
 - Accesible (teclado, lectores de pantalla, contraste, "reducir movimiento"), modo oscuro automático, botón "atrás" del celular que cierra ventanas, y animación de inicio con el hilo de Ariadna.
 
@@ -52,7 +55,7 @@ El sitio publicado hoy **no muestra profesionales** porque Firestore rechaza la 
 - Consola de Firebase → **Firestore Database** → **Reglas** → pegar el contenido de `firestore.rules` → **Publicar**.
 - O con la CLI: `firebase deploy --only firestore:rules`
 
-Las reglas dejan leer el directorio a cualquiera, pero sólo permiten que cada profesional cree o edite **sus** fichas, validan los datos, impiden que alguien se auto-verifique y protegen los reportes.
+Cada vez que cambie `firestore.rules` hay que volver a publicarlas **antes** de publicar la web. Las reglas dejan leer el directorio a cualquiera, pero sólo permiten que cada profesional cree o edite **sus** fichas, validan los datos, impiden que alguien se auto-verifique y protegen los reportes.
 
 ### 2. Dominio autorizado para el login
 
