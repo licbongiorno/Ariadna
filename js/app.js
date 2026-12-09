@@ -6,11 +6,13 @@ import {
   esc, fold, normalizeWhatsApp, formatWhatsApp, whatsappLink, safeUrl, safeEmail, initials, avatarColor,
   distanceKm, debounce, splitList, normalizeProfesional, modalidadLabel, modalidadLegacy, edadesLabel,
   formatosLabel, filterProfesionales, sortProfesionales, EXTRAS, EXTRAS_KEYS, completitud,
-  detectLocalidad, safeGoogleMaps, profilePath, nearestKm
+  detectLocalidad, safeGoogleMaps, profilePath, nearestKm, avatarHTML, fotoUrl
 } from "./utils.js";
 import { loadLeaflet, createMap, terracottaIcon, geocode } from "./map.js";
 import { attachAutocomplete, reverse } from "./places.js";
 import { renderShare } from "./share.js";
+import { createPhotoPicker } from "./photo.js";
+import { combinaciones, listadoPath } from "./seo.js";
 
 const FB = `https://www.gstatic.com/firebasejs/${FIREBASE_VERSION}`;
 const $ = (sel, root = document) => root.querySelector(sel);
@@ -145,7 +147,22 @@ function applyData(items, { fromCache = false } = {}) {
   state.loaded = true;
   populateLocalidades();
   render();
+  renderExplore();
   $("#offline-note").hidden = !fromCache || navigator.onLine;
+}
+
+/** Links a las páginas por profesión y zona (también ayudan a que Google las encuentre). */
+function renderExplore() {
+  const combos = combinaciones(state.all);
+  const box = $("#explorar");
+  if (!box || !combos.length) return;
+  const link = (c) => `<li><a href="${listadoPath(c.prof.slug, c.zona?.slug)}">${esc(c.zona ? c.zona.nombre : c.prof.plural)} <span>${c.n}</span></a></li>`;
+  const profs = combos.filter((c) => !c.zona && c.prof.slug !== "salud-mental");
+  const zonas = combos.filter((c) => c.zona && c.prof.slug === "salud-mental");
+  $("#explore-body").innerHTML = `
+    ${profs.length ? `<div><h3>Por profesión</h3><ul class="lst-chips">${profs.map(link).join("")}</ul></div>` : ""}
+    ${zonas.length ? `<div><h3>Por zona</h3><ul class="lst-chips">${zonas.map(link).join("")}</ul></div>` : ""}`;
+  box.hidden = false;
 }
 
 async function loadProfesionales() {
@@ -271,10 +288,11 @@ function cardHTML(p, i) {
   const obras = p.obras.slice(0, 3).map((o) => `<span class="tag">${esc(o)}</span>`).join("") + (p.obras.length > 3 ? `<span class="tag">+${p.obras.length - 3}</span>` : "");
   return `<article class="card" style="animation-delay:${Math.min(i, 12) * 40}ms">
     <div class="card__head">
-      <div class="avatar" style="background:${avatarColor(p.id)}" aria-hidden="true">${esc(initials(p.nombre))}</div>
+      ${avatarHTML(p)}
       <div>
         <span class="card__cat">${esc(p.categoriaLabel)}</span>
         ${p.verificado ? `<span class="badge badge--ok" title="Matrícula verificada por Ariadna"><svg class="i"><use href="#i-check"/></svg>Verificada</span>` : ""}
+        ${p.aceptaNuevos ? "" : `<span class="badge badge--full" title="Por ahora no toma pacientes nuevos">Sin turnos por ahora</span>`}
         <h3 class="card__name"><a href="${esc(profilePath(p))}" data-open="${esc(p.id)}">${esc(p.nombre)}</a></h3>
         ${dist}
       </div>
@@ -324,13 +342,14 @@ function openFicha(id, { replace = false } = {}) {
 
   $("#ficha-body").innerHTML = `<div class="ficha">
     <div class="ficha__top">
-      <div class="avatar avatar--lg" style="background:${avatarColor(p.id)}" aria-hidden="true">${esc(initials(p.nombre))}</div>
+      ${avatarHTML(p, "avatar--lg")}
       <div>
         <span class="card__cat">${esc(p.categoriaLabel)}</span>
         <h2 id="ficha-nombre">${esc(p.nombre)}</h2>
         <p class="ficha__mat">${p.matricula ? `Matrícula ${esc(p.matricula)}` : "Matrícula no informada"}
           ${p.verificado ? ` · <span class="badge badge--ok"><svg class="i"><use href="#i-check"/></svg>Verificada</span>` : ""}
           ${!p.activo ? ` · <span class="badge badge--muted">Pausada</span>` : ""}</p>
+        ${p.aceptaNuevos ? `<p class="ficha__avail is-ok"><span aria-hidden="true">●</span> Tomando pacientes nuevos</p>` : `<p class="ficha__avail"><span aria-hidden="true">●</span> Sin turnos por ahora: podés escribir para consultar lista de espera o derivaciones.</p>`}
       </div>
     </div>
 
@@ -472,7 +491,7 @@ function renderSaved() {
     cont.innerHTML = items.map((p) => {
       const wa = whatsappLink(p.whatsapp, { nombreProf: p.nombre, nombrePaciente: state.prefs.nombre, mensaje: state.prefs.mensaje });
       return `<div class="saved-item">
-        <div class="avatar" style="background:${avatarColor(p.id)}" aria-hidden="true">${esc(initials(p.nombre))}</div>
+        ${avatarHTML(p)}
         <div class="saved-item__info"><strong>${esc(p.nombre)}</strong><span>${esc(p.categoriaLabel)}</span></div>
         <div class="saved-item__actions">
           <button type="button" class="btn btn-outline btn-sm" data-open="${esc(p.id)}">Ver</button>
@@ -576,7 +595,7 @@ function populateCategorias() {
     c.insertAdjacentHTML("beforeend", `<option value="${esc(cat.value)}">${esc(cat.short)}</option>`);
   });
   $("#dl-localidades").innerHTML = LOCALIDADES.map((l) => `<option value="${esc(l)}">`).join("");
-  $("#f-extra").insertAdjacentHTML("beforeend", EXTRAS.map(([k, label]) => `<option value="${k}">${esc(label)}</option>`).join(""));
+  $("#f-extra").insertAdjacentHTML("beforeend", `<option value="turnos">Toma pacientes nuevos</option>` + EXTRAS.map(([k, label]) => `<option value="${k}">${esc(label)}</option>`).join(""));
   $("#g-extras").innerHTML = EXTRAS.map(([k, label]) => `<label class="check"><input type="checkbox" name="ext" value="${k}"> ${esc(label)}</label>`).join("");
 }
 
@@ -639,7 +658,7 @@ document.addEventListener("click", (e) => {
     render(); $("#resultados").scrollIntoView({ behavior: "smooth" });
     return;
   }
-  const t = e.target.closest("[data-open],[data-save],[data-share],[data-edit],[data-delete],[data-verify],[data-toggle-activo],[data-report],[data-action],[data-new]");
+  const t = e.target.closest("[data-open],[data-save],[data-share],[data-edit],[data-delete],[data-verify],[data-toggle-activo],[data-toggle-nuevos],[data-report],[data-action],[data-new]");
   if (!t) return;
   const d = t.dataset;
   if (d.open !== undefined) {
@@ -653,6 +672,7 @@ document.addEventListener("click", (e) => {
   else if (d.delete !== undefined) deleteProf(d.delete);
   else if (d.verify !== undefined) updateFlag(d.verify, "verificado");
   else if (d.toggleActivo !== undefined) updateFlag(d.toggleActivo, "activo");
+  else if (d.toggleNuevos !== undefined) updateFlag(d.toggleNuevos, "aceptaNuevos");
   else if (d.report !== undefined) { $("#report-id").value = d.report; $("#form-report").reset(); $("#report-id").value = d.report; openDialog($("#dlg-report")); }
   else if (d.new !== undefined) openForm(null);
   else if (d.action === "retry") { $("#grid").innerHTML = '<div class="card card--skeleton"></div>'; loadProfesionales(); }
@@ -767,11 +787,12 @@ function renderPanel() {
         const c = completitud(p);
         return `<div class="panel-item">
         <div class="panel-item__top">
-          <div><strong>${esc(p.nombre)}</strong><br><small class="field__hint">${esc(p.categoriaLabel)} · ${p.activo ? "Visible" : "Pausada"}${p.verificado ? " · Verificada" : ""}</small></div>
+          <div><strong>${esc(p.nombre)}</strong><br><small class="field__hint">${esc(p.categoriaLabel)} · ${p.activo ? "Visible" : "Pausada"}${p.aceptaNuevos ? " · Con turnos" : " · Sin turnos"}${p.verificado ? " · Verificada" : ""}</small></div>
           <div class="panel-actions">
             <button type="button" class="btn btn-outline btn-sm" data-open="${esc(p.id)}">Ver</button>
             <button type="button" class="btn btn-primary btn-sm" data-edit="${esc(p.id)}">Editar</button>
             <button type="button" class="btn btn-outline btn-sm" data-toggle-activo="${esc(p.id)}">${p.activo ? "Pausar" : "Reactivar"}</button>
+            <button type="button" class="btn btn-outline btn-sm" data-toggle-nuevos="${esc(p.id)}">${p.aceptaNuevos ? "Marcar sin turnos" : "Marcar con turnos"}</button>
             <button type="button" class="btn btn-outline btn-sm" data-share="${esc(p.id)}"><svg class="i" aria-hidden="true"><use href="#i-qr"/></svg>Compartir y QR</button>
           </div>
         </div>
@@ -782,6 +803,8 @@ function renderPanel() {
         </div>
         ${c.tips.length ? `<details class="tips"><summary>Cómo mejorarla (${c.tips.length})</summary><ul>${c.tips.map((t) => `<li>${esc(t)}</li>`).join("")}</ul></details>` : ""}
       </div>`; }).join("") : `<p class="field__hint">Todavía no publicaste tu ficha.</p>`}</div>
+    ${mine.length ? `<div class="invite-box"><p><b>Invitá a tus colegas.</b> Mientras más profesionales haya en la red, más personas la usan y te encuentran.</p>
+      <a class="btn btn-outline btn-sm" href="/sumate?de=${encodeURIComponent(mine[0].nombre)}#kit" target="_blank" rel="noopener">Kit de difusión: mensajes y flyers</a></div>` : ""}
     ${mine.length ? `<details class="tips google-guide"><summary><svg class="i" aria-hidden="true"><use href="#i-google"/></svg> Cómo aparecer en Google</summary>
       <ol>
         <li><b>Tu página en Ariadna ya es pública</b> y Google la encuentra sola (puede tardar unos días). Aparece al buscar tu nombre, tu profesión o tu localidad.</li>
@@ -855,6 +878,10 @@ async function dismissReport(id) {
 // ------------------------------------------------------------
 let formMap = null;
 const lugaresState = { list: [], active: 0, markers: [] };
+const photo = createPhotoPicker({
+  preview: $("#foto-preview"), input: $("#foto-input"), zoom: $("#foto-zoom"), zoomWrap: $("#foto-zoom-wrap"), removeBtn: $("#btn-foto-quitar"),
+  onError: (m) => toast(m, { type: "error" })
+});
 const emptyLugar = () => ({ nombre: "", direccion: "", localidad: "", coords: null, geocodedFor: "" });
 
 function setChecks(name, obj) { $$(`#form-profesional input[name="${name}"]`).forEach((i) => (i.checked = !!obj?.[i.value])); }
@@ -1049,6 +1076,8 @@ async function openForm(id) {
   $("#googleMaps").value = p?.googleMaps || "";
   $("#aboutMe").value = p?.sobreMi || "";
   $("#activo").checked = p ? p.activo : true;
+  $("#aceptaNuevos").checked = p ? p.aceptaNuevos : true;
+  photo.reset({ url: p ? fotoUrl(p) : "", initials: initials($("#nombre").value || "?"), color: avatarColor(p?.id || state.user.uid) });
   $("#acepto").checked = !!p;
   updateAfin(); updateWaPreview(); updateAboutCount();
   closeDialog($("#dlg-ficha"));
@@ -1159,13 +1188,19 @@ $("#form-profesional").addEventListener("submit", async (e) => {
     coordenadas: first ? { lat: first.lat, lng: first.lng } : null,
     sobreMi: $("#aboutMe").value.trim(),
     activo: $("#activo").checked,
+    aceptaNuevos: $("#aceptaNuevos").checked,
     verificado: prev?.verificado || false
   };
+  // Foto: nueva, quitada o la misma de antes
+  const fotoData = photo.changed ? photo.export() : "";
+  if (photo.changed && !fotoData) toast("No pudimos procesar la foto; probá con otra.", { type: "error" });
+  data.foto = fotoData ? Date.now() : (photo.removed ? 0 : (prev?.foto || 0));
 
   try {
     const api = await getFirestoreApi();
-    const { db, doc, collection, setDoc, addDoc, serverTimestamp, getDoc } = api;
+    const { db, doc, collection, setDoc, serverTimestamp, getDoc, deleteDoc } = api;
     data.updatedAt = serverTimestamp();
+    let savedId = id;
     if (id) {
       // setDoc reemplaza el documento completo (limpia campos viejos), conservando la fecha de alta.
       const current = await getDoc(doc(db, "profesionales", id));
@@ -1175,9 +1210,16 @@ $("#form-profesional").addEventListener("submit", async (e) => {
       toast("¡Ficha actualizada!");
     } else {
       data.createdAt = serverTimestamp();
-      const ref = await addDoc(collection(db, "profesionales"), data);
+      const ref = doc(collection(db, "profesionales"));
+      savedId = ref.id;
+      await setDoc(ref, data);
       toast("¡Tu ficha ya está publicada!", { action: { label: "Ver", run: () => openFicha(ref.id) }, timeout: 7000 });
     }
+    // La foto va en su propio documento (no pesa en el listado)
+    try {
+      if (fotoData) await setDoc(doc(db, "fotos", savedId), { uid: data.uid, data: fotoData, updatedAt: serverTimestamp() });
+      else if (photo.removed) await deleteDoc(doc(db, "fotos", savedId));
+    } catch (e) { console.error(e); toast("La ficha se guardó, pero no pudimos subir la foto.", { type: "error", timeout: 6000 }); }
     closeDialog($("#dlg-form"));
     await loadProfesionales();
     if ($("#dlg-panel").open) renderPanel();
@@ -1192,6 +1234,7 @@ async function deleteProf(id) {
   if (!p || !confirm(`¿Eliminar definitivamente la ficha de ${p.nombre}? Si sólo querés dejar de recibir consultas, podés pausarla.`)) return;
   try {
     const { db, doc, deleteDoc } = await getFirestoreApi();
+    if (p.foto) await deleteDoc(doc(db, "fotos", id)).catch(() => {});
     await deleteDoc(doc(db, "profesionales", id));
     closeDialog($("#dlg-ficha"));
     toast("Ficha eliminada");
@@ -1209,7 +1252,7 @@ function toDoc(p) {
     atencion: p.atencion, terapias: p.terapias, extras: p.extras, horarios: p.horarios, obras_array: p.obras, precio: p.precio, whatsapp: p.whatsapp,
     email: p.email || "", instagram: p.instagram || "", web: p.web || "", linkedin: p.linkedin || "", facebook: p.facebook || "",
     lugares: p.lugares.map((l) => ({ nombre: l.nombre, direccion: l.direccion, localidad: l.localidad, lat: l.coords?.lat ?? null, lng: l.coords?.lng ?? null })),
-    googleMaps: p.googleMaps || "",
+    googleMaps: p.googleMaps || "", foto: p.foto || 0, aceptaNuevos: p.aceptaNuevos,
     localidad: p.localidad, direcciones_array: p.direcciones.slice(0, 3), coordenadas: p.coords, sobreMi: p.sobreMi,
     activo: p.activo, verificado: p.verificado
   };
@@ -1224,7 +1267,9 @@ async function updateFlag(id, field) {
     const data = { ...toDoc(p), [field]: !p[field], updatedAt: serverTimestamp() };
     if (current.exists() && current.data().createdAt) data.createdAt = current.data().createdAt;
     await setDoc(ref, data);
-    toast(field === "activo" ? (p.activo ? "Ficha pausada: no aparece en el listado" : "Ficha visible otra vez") : (p.verificado ? "Verificación quitada" : "Matrícula verificada"));
+    toast(field === "activo" ? (p.activo ? "Ficha pausada: no aparece en el listado" : "Ficha visible otra vez")
+      : field === "aceptaNuevos" ? (p.aceptaNuevos ? "Listo: tu ficha muestra “Sin turnos por ahora”" : "Listo: tu ficha muestra que tomás pacientes nuevos")
+      : (p.verificado ? "Verificación quitada" : "Matrícula verificada"));
     await loadProfesionales();
     if ($("#dlg-ficha").open) openFicha(id);
     if ($("#dlg-panel").open) renderPanel();
@@ -1233,6 +1278,101 @@ async function updateFlag(id, field) {
     toast(err.code === "permission-denied" ? "No se pudo actualizar: a la ficha le faltan datos obligatorios. Editala y guardala." : "No se pudo actualizar.", { type: "error", timeout: 6000 });
   }
 }
+
+
+// ------------------------------------------------------------
+// Guía "¿No sabés por dónde empezar?" (3 preguntas → filtros)
+// ------------------------------------------------------------
+const GUIA = [
+  { key: "para", q: "¿Para quién es la consulta?", opts: [
+    ["adultos", "Para mí (adulto/a)"], ["adolescentes", "Para un/a adolescente"], ["ninos", "Para un niño o niña"],
+    ["terceraEdad", "Para una persona mayor"], ["pareja", "Para una pareja"], ["familia", "Para la familia"]] },
+  { key: "que", q: "¿Qué está pasando?", hint: "Elegí lo que más se parezca. No hace falta tener un diagnóstico.", opts: [
+    ["ansiedad", "Ansiedad, estrés o ataques de pánico"], ["animo", "Tristeza, desánimo o falta de ganas"], ["duelo", "Una pérdida o un duelo"],
+    ["vinculos", "Conflictos en la pareja, la familia o el trabajo"], ["consumo", "Consumo de alcohol u otras sustancias"],
+    ["aprendizaje", "Dificultades en la escuela o el aprendizaje"], ["medicacion", "Necesito evaluar medicación o un diagnóstico"],
+    ["acompanamiento", "Necesito acompañamiento en la vida diaria"], ["nose", "No sé bien, quiero hablar con alguien"]] },
+  { key: "como", q: "¿Cómo preferís la atención?", opts: [
+    ["presencial", "En consultorio"], ["online", "Online (videollamada)"], ["domicilio", "A domicilio"], ["", "Me da igual"]] }
+];
+const GUIA_RESULT = {
+  ansiedad: { cat: "Psicólogo/a", q: "ansiedad", txt: "La psicología es un buen primer paso para la ansiedad y el estrés. Si los síntomas son muy intensos, la psiquiatría puede sumarse." },
+  animo: { cat: "Psicólogo/a", q: "depresion", txt: "Empezar por psicología ayuda a poner en palabras lo que pasa. Si hay mucha angustia o ideas de hacerte daño, llamá al 0800 999 0091." },
+  duelo: { cat: "Psicólogo/a", q: "duelo", txt: "Atravesar un duelo con acompañamiento profesional hace la diferencia. La psicología es el espacio indicado." },
+  vinculos: { cat: "Psicólogo/a", q: "", txt: "La psicología trabaja los vínculos de pareja, familia o trabajo, también en formato de pareja o familiar." },
+  consumo: { cat: "", q: "adicciones", txt: "El consumo problemático se trabaja con psicología y, a veces, con psiquiatría o acompañamiento terapéutico." },
+  aprendizaje: { cat: "Psicopedagogo/a", q: "", txt: "La psicopedagogía evalúa y acompaña las dificultades de aprendizaje y escolares." },
+  medicacion: { cat: "Psiquiatra", q: "", txt: "La psiquiatría es la especialidad médica que diagnostica y, si hace falta, indica medicación." },
+  acompanamiento: { cat: "Acompañante Terapéutico", q: "", txt: "El acompañamiento terapéutico sostiene en la vida cotidiana, en coordinación con el equipo tratante." },
+  nose: { cat: "Psicólogo/a", q: "", txt: "Ante la duda, una primera entrevista con psicología ayuda a ordenar qué necesitás." }
+};
+let guiaStep = 0, guiaAns = {};
+
+function renderGuia() {
+  const body = $("#guia-body");
+  if (guiaStep < GUIA.length) {
+    const g = GUIA[guiaStep];
+    body.innerHTML = `<div class="guia__progress" aria-hidden="true">${GUIA.map((_, i) => `<span class="${i <= guiaStep ? "is-on" : ""}"></span>`).join("")}</div>
+      <p class="guia__step">Pregunta ${guiaStep + 1} de ${GUIA.length}</p>
+      <h3 class="guia__q" tabindex="-1">${esc(g.q)}</h3>
+      ${g.hint ? `<p class="field__hint">${esc(g.hint)}</p>` : ""}
+      <div class="guia__opts">${g.opts.map(([v, label]) => `<button type="button" class="guia__opt" data-guia-val="${esc(v)}">${esc(label)}</button>`).join("")}</div>
+      <div class="guia__foot">${guiaStep ? `<button type="button" class="btn btn-ghost btn-sm" data-guia-back>← Volver</button>` : "<span></span>"}
+      <p class="guia__urgent">¿Es una urgencia? <a href="tel:08009990091">0800 999 0091</a></p></div>`;
+    body.querySelector(".guia__q").focus();
+    return;
+  }
+  // Resultado: arma los filtros y, si no hay nadie, los va aflojando.
+  const r = GUIA_RESULT[guiaAns.que] || GUIA_RESULT.nose;
+  const para = guiaAns.para;
+  const base = { q: "", cat: "", mod: "", pub: "", fmt: "", loc: "", extra: "" };
+  const intentos = [
+    { ...base, cat: r.cat, q: r.q, pub: ["ninos", "adolescentes", "adultos", "terceraEdad"].includes(para) ? para : "", fmt: ["pareja", "familia"].includes(para) ? para : "", mod: guiaAns.como || "" },
+  ];
+  intentos.push({ ...intentos[0], q: "" });
+  intentos.push({ ...intentos[1], mod: "" });
+  intentos.push({ ...intentos[2], pub: "", fmt: "" });
+  intentos.push({ ...base, cat: r.cat });
+  const activos = state.all.filter((p) => p.activo);
+  let elegido = intentos[intentos.length - 1], n = 0;
+  for (const f of intentos) { n = filterProfesionales(activos, f).length; if (n) { elegido = f; break; } }
+  const catInfo = CATEGORIAS.find((c) => c.value === elegido.cat);
+  body.innerHTML = `<div class="guia__result">
+      <p class="guia__step">Nuestra sugerencia</p>
+      <h3 class="guia__q" tabindex="-1">${catInfo ? `Empezá por ${esc(catInfo.label.toLowerCase().replace(/^\w/, (c) => c.toUpperCase()))}` : "Estos profesionales pueden ayudarte"}</h3>
+      <p>${esc(r.txt)}</p>
+      <p class="guia__count">${n ? `Encontramos <b>${n}</b> ${n === 1 ? "profesional" : "profesionales"} para vos.` : "Todavía no hay profesionales con ese perfil en la red. Te mostramos el listado completo."}</p>
+      <div class="guia__actions">
+        <button type="button" class="btn btn-primary btn-lg" data-guia-ver>Ver ${n ? "los resultados" : "el listado"}</button>
+        <button type="button" class="btn btn-ghost btn-sm" data-guia-restart>Empezar de nuevo</button>
+      </div>
+      <p class="field__hint">Es una orientación general, no reemplaza una consulta. Si estás en riesgo, llamá al <a href="tel:08009990091">0800 999 0091</a>, al 107 o al 911.</p>
+    </div>`;
+  body.dataset.filters = JSON.stringify(n ? elegido : base);
+  body.querySelector(".guia__q").focus();
+}
+
+$("#guia-body").addEventListener("click", (e) => {
+  const opt = e.target.closest("[data-guia-val]");
+  if (opt) { guiaAns[GUIA[guiaStep].key] = opt.dataset.guiaVal; guiaStep++; renderGuia(); return; }
+  if (e.target.closest("[data-guia-back]")) { guiaStep = Math.max(0, guiaStep - 1); renderGuia(); return; }
+  if (e.target.closest("[data-guia-restart]")) { guiaStep = 0; guiaAns = {}; renderGuia(); return; }
+  if (e.target.closest("[data-guia-ver]")) {
+    const f = JSON.parse($("#guia-body").dataset.filters || "{}");
+    state.filters = { q: "", cat: "", mod: "", pub: "", fmt: "", loc: "", extra: "", ...f };
+    $("#input-search").value = state.filters.q; $("#btn-clear-search").hidden = !state.filters.q;
+    $("#f-categoria").value = state.filters.cat; $("#f-modalidad").value = state.filters.mod;
+    $("#f-publico").value = state.filters.pub; $("#f-formato").value = state.filters.fmt;
+    $("#f-localidad").value = ""; $("#f-extra").value = "";
+    closeDialog($("#dlg-guia"));
+    render();
+    setTimeout(() => $("#resultados").scrollIntoView({ behavior: "smooth", block: "start" }), 250);
+  }
+});
+document.addEventListener("click", (e) => {
+  if (!e.target.closest("[data-guia]")) return;
+  guiaStep = 0; guiaAns = {}; renderGuia(); openDialog($("#dlg-guia"));
+});
 
 // ------------------------------------------------------------
 // Instalación (PWA)
@@ -1332,6 +1472,13 @@ loadProfesionales().then(() => {
     } else history.replaceState({}, "", location.pathname);
   }
   state.urlReady = true;
+  // Links directos desde otras páginas: /?pro=1 (crear ficha) y /?guia=1 (guía de 3 preguntas)
+  if (params.get("pro") === "1" || params.get("guia") === "1") {
+    const want = params.get("pro") === "1" ? "pro" : "guia";
+    params.delete("pro"); params.delete("guia");
+    history.replaceState(history.state, "", location.pathname + (params.toString() ? "?" + params : "") + location.hash);
+    if (want === "pro") openPanel(); else document.querySelector("[data-guia]")?.click();
+  }
   // Restaurar la sesión del profesional en segundo plano (sin frenar la carga)
   const idle = window.requestIdleCallback || ((fn) => setTimeout(fn, 1200));
   idle(() => getAuthApi().catch(() => {}));

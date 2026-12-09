@@ -28,6 +28,14 @@ export async function getProfesional(id) {
   return toProf(await res.json());
 }
 
+export async function getFoto(id) {
+  if (!/^[A-Za-z0-9]{10,40}$/.test(id)) return "";
+  const res = await fetch(`${BASE}/fotos/${id}`);
+  if (!res.ok) return "";
+  const d = await res.json();
+  return d.fields?.data?.stringValue || "";
+}
+
 export async function listProfesionales() {
   const out = [];
   let token = "";

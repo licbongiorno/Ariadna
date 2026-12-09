@@ -1,9 +1,9 @@
 // Service worker de Ariadna: app instalable y usable sin conexión.
-const VERSION = "ariadna-v3.3.0";
+const VERSION = "ariadna-v3.4.0";
 const SHELL = [
   "./", "index.html", "css/styles.css",
-  "js/app.js", "js/utils.js", "js/config.js", "js/map.js", "js/places.js", "js/share.js", "js/vendor/qrcode.mjs",
-  "privacidad.html", "manifest.webmanifest", "icons/favicon.svg", "icons/logo.svg", "icons/icon-192.png", "icons/icon-512.png"
+  "js/app.js", "js/utils.js", "js/config.js", "js/map.js", "js/places.js", "js/share.js", "js/photo.js", "js/seo.js", "js/vendor/qrcode.mjs",
+  "privacidad.html", "sumate.html", "sobre.html", "css/paginas.css", "js/sumate.js", "manifest.webmanifest", "icons/favicon.svg", "icons/logo.svg", "icons/icon-192.png", "icons/icon-512.png"
 ];
 const RUNTIME = "ariadna-runtime";
 const CDN = ["www.gstatic.com", "fonts.googleapis.com", "fonts.gstatic.com", "unpkg.com"];
@@ -31,7 +31,7 @@ self.addEventListener("fetch", (e) => {
   if (/googleapis\.com$|firebaseapp\.com$|nominatim\.openstreetmap\.org$|photon\.komoot\.io$/.test(url.hostname) && !url.hostname.startsWith("fonts.")) return;
 
   // Perfiles públicos (/p/…), imágenes y sitemap: los genera el servidor, siempre a la red.
-  if (url.origin === location.origin && /^\/(p|og|api)\/|^\/sitemap\.xml$/.test(url.pathname)) {
+  if (url.origin === location.origin && /^\/(p|og|api|foto)\/|^\/sitemap\.xml$/.test(url.pathname)) {
     if (req.mode === "navigate") e.respondWith(fetch(req).catch(() => caches.match("index.html")));
     return;
   }

@@ -13,8 +13,28 @@
       "destination": "/api/perfil?path=:path*"
     },
     {
+      "source": "/:prof(psicologos|psiquiatras|acompanantes-terapeuticos|psicopedagogos|salud-mental)",
+      "destination": "/api/listado?prof=:prof"
+    },
+    {
+      "source": "/:prof(psicologos|psiquiatras|acompanantes-terapeuticos|psicopedagogos|salud-mental)/:zona",
+      "destination": "/api/listado?prof=:prof&zona=:zona"
+    },
+    {
+      "source": "/sumate",
+      "destination": "/sumate.html"
+    },
+    {
+      "source": "/sobre",
+      "destination": "/sobre.html"
+    },
+    {
       "source": "/og/:id",
       "destination": "/api/og?id=:id"
+    },
+    {
+      "source": "/foto/:file",
+      "destination": "/api/foto?file=:file"
     },
     {
       "source": "/sitemap.xml",

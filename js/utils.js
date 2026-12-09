@@ -185,6 +185,15 @@ export function safeGoogleMaps(v) {
   } catch { return ""; }
 }
 
+/** URL de la foto (la sirve una función de Vercel con caché). */
+export function fotoUrl(p, size = "") { return p.foto ? `/foto/${p.id}.jpg?v=${p.foto}${size ? "&s=" + size : ""}` : ""; }
+
+/** Avatar: foto si la hay (si falla, quedan las iniciales). */
+export function avatarHTML(p, cls = "") {
+  const img = p.foto ? `<img src="${esc(fotoUrl(p))}" alt="" loading="lazy" decoding="async" onerror="this.remove()">` : "";
+  return `<div class="avatar${cls ? " " + cls : ""}${p.foto ? " has-foto" : ""}" style="background:${avatarColor(p.id)}" aria-hidden="true"><span>${esc(initials(p.nombre))}</span>${img}</div>`;
+}
+
 /** "Lic. Nicolás Bongiorno" → "nicolas-bongiorno" */
 export function slugify(name) {
   return fold(String(name ?? "").replace(/^(lic|dr|dra|mg|psic|prof)\.?\s+/i, ""))
@@ -254,6 +263,8 @@ export function normalizeProfesional(id, raw) {
     direcciones,
     coords,
     googleMaps: safeGoogleMaps(r.googleMaps),
+    foto: Number.isFinite(+r.foto) && +r.foto > 0 ? +r.foto : 0,
+    aceptaNuevos: r.aceptaNuevos !== false,
     sobreMi: String(r.sobreMi ?? "").trim(),
     activo: r.activo !== false,
     verificado: r.verificado === true,
@@ -323,12 +334,19 @@ export function filterProfesionales(list, f) {
     if (f.pub && !p.atencion[f.pub]) return false;
     if (f.fmt && !p.terapias[f.fmt]) return false;
     if (f.loc && !p.localidades.some((l) => fold(l) === fold(f.loc))) return false;
-    if (f.extra && !p.extras[f.extra]) return false;
+    if (f.extra === "turnos") { if (!p.aceptaNuevos) return false; }
+    else if (f.extra && !p.extras[f.extra]) return false;
     return tokens.every((t) => p._haystack.includes(t));
   });
 }
 
-export function sortProfesionales(list, mode, { seed = 1, here = null } = {}) {
+export function sortProfesionales(list, mode, opts = {}) {
+  // Quienes no toman pacientes nuevos van al final (siguen visibles).
+  const sorted = sortBase(list, mode, opts);
+  return mode === "az" ? sorted : [...sorted.filter((p) => p.aceptaNuevos !== false), ...sorted.filter((p) => p.aceptaNuevos === false)];
+}
+
+function sortBase(list, mode, { seed = 1, here = null } = {}) {
   const arr = [...list];
   if (mode === "az") return arr.sort((a, b) => a.nombre.localeCompare(b.nombre, "es"));
   if (mode === "recent") return arr.sort((a, b) => b.createdAt - a.createdAt);

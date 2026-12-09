@@ -10,6 +10,12 @@ Sitio: https://ariadna-delta.vercel.app/
 
 - **Buscador inteligente**: todas las palabras, sin importar tildes ni mayúsculas, y con sinónimos ("niños" encuentra "infancia", "virtual" encuentra "online"). Filtros por profesión, modalidad, edad, formato y localidad, más atajos frecuentes (Ansiedad, Duelo, Apross…).
 - **Página pública de cada profesional** (`/p/nombre-apellido-ID`): la genera el servidor, **aparece en Google** (con datos estructurados `ProfilePage` y `sitemap.xml` automático) y al compartirla en WhatsApp o redes muestra una **imagen propia** con nombre, profesión y localidad.
+- **Páginas por profesión y zona** (`/psicologos/alta-gracia`, `/psiquiatras`, `/salud-mental/online`…): se generan solas con los profesionales cargados, entran al `sitemap.xml` cuando tienen al menos una persona y se enlazan desde el inicio ("Explorá por profesión y zona").
+- **Foto de perfil gratis**: se recorta y achica en el celular (JPEG de ~10–60 KB) y se guarda en Firestore; la sirve `/foto/ID.jpg` con caché. No requiere Firebase Storage ni el plan pago.
+- **"Acepta pacientes nuevos"**: cada profesional puede marcar "Sin turnos por ahora"; la ficha lo muestra y pasa al final del listado.
+- **Guía "¿No sabés por dónde empezar?"**: 3 preguntas (para quién, qué le pasa, cómo prefiere la atención) que sugieren la profesión y aplican los filtros.
+- **Sumate a la red** (`/sumate`): beneficios, pasos, preguntas frecuentes y **kit de difusión** con mensajes listos (colegas, colegios profesionales, comunidad), link de invitación personalizado y flyers con QR (historia y A4).
+- **Sobre Ariadna** (`/sobre`): el mito del hilo, los valores de la red, quién la impulsa y contacto.
 - **Compartir y QR**: WhatsApp, Facebook, X, Telegram, LinkedIn, email o copiar link; **código QR** con el logo y **tarjeta para imprimir o subir a historias**.
 - **Hasta 3 lugares de atención** por profesional, con **sugerencias automáticas de direcciones** mientras se escribe, localidad que se completa sola, "usar mi ubicación", marcador ajustable, "Cómo llegar" (Google Maps y Waze) y link a la **ficha de Google Maps** con reseñas.
 - **Vista mapa** con los consultorios y orden **"más cerca mío"** (la ubicación no se guarda en ningún lado).
@@ -35,12 +41,18 @@ js/utils.js            Lógica pura: búsqueda, WhatsApp, URLs seguras, compatib
 js/map.js              Leaflet bajo demanda y geocodificación
 js/places.js           Sugerencias de direcciones (Photon / OpenStreetMap)
 js/share.js            Compartir, código QR y tarjeta imprimible
+js/photo.js            Recorte y compresión de la foto de perfil
+js/seo.js              Profesiones y zonas para las páginas /psicologos/alta-gracia…
+js/sumate.js           Kit de difusión: mensajes, invitación y flyers
+sumate.html, sobre.html  Páginas "Sumate a la red" y "Sobre Ariadna" (css/paginas.css)
 js/vendor/qrcode.mjs   Generador de QR (qrcode-generator, MIT, Kazuhiko Arase)
 js/app.js              Interfaz y flujo de la aplicación
 css/perfil.css         Estilos de la página pública de perfil
 api/perfil.js          Página pública /p/… (función de Vercel)
 api/og.js              Imagen para compartir /og/ID.png (@vercel/og)
-api/sitemap.js         /sitemap.xml con todos los perfiles activos
+api/sitemap.js         /sitemap.xml con perfiles y páginas por profesión/zona
+api/listado.js         Páginas por profesión y zona
+api/foto.js            Foto de perfil /foto/ID.jpg
 api/_lib/              Lectura de Firestore por REST y plantilla del perfil
 api/_fonts/            Tipografías DM Serif Display y DM Sans (licencia OFL)
 package.json           Sólo para las funciones de Vercel (@vercel/og)

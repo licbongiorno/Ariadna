@@ -1,14 +1,15 @@
 // Página pública de cada profesional (HTML del servidor: la ve Google y la vista previa de WhatsApp/redes).
 import {
   esc, whatsappLink, formatWhatsApp, modalidadLabel, edadesLabel, formatosLabel, splitList,
-  initials, avatarColor, EXTRAS, profilePath
+  initials, avatarColor, EXTRAS, profilePath, avatarHTML, fotoUrl
 } from "../../js/utils.js";
 import { firebaseConfig } from "../../js/config.js";
 import { SITE } from "./firestore.js";
+import { PROFESIONES, ZONAS, listadoPath } from "../../js/seo.js";
 
 const MARK = '<svg class="brand__mark" viewBox="0 0 160 92" aria-hidden="true"><use href="#ariadna-mark"/></svg>';
 
-function sprite(markSymbol) {
+export function sprite(markSymbol) {
   // Íconos mínimos que usa la página (mismo trazo que el sitio)
   return `<svg width="0" height="0" style="position:absolute" aria-hidden="true"><defs>${markSymbol}
   <symbol id="i-whatsapp" viewBox="0 0 24 24"><path fill="currentColor" d="M12 2a10 10 0 0 0-8.6 15.1L2 22l5-1.3A10 10 0 1 0 12 2Zm0 18.2a8.2 8.2 0 0 1-4.2-1.2l-.3-.2-3 .8.8-2.9-.2-.3A8.2 8.2 0 1 1 12 20.2Zm4.5-6.1c-.2-.1-1.5-.7-1.7-.8-.2-.1-.4-.1-.6.1l-.8 1c-.1.2-.3.2-.5.1a6.7 6.7 0 0 1-3.3-2.9c-.3-.4.3-.4.7-1.4.1-.2 0-.3 0-.4l-.8-1.8c-.2-.5-.4-.4-.6-.4h-.5a1 1 0 0 0-.7.3 3 3 0 0 0-.9 2.2 5.2 5.2 0 0 0 1.1 2.7 11.8 11.8 0 0 0 4.5 4c1.7.7 2.4.8 3.2.6.5-.1 1.5-.6 1.7-1.2.2-.6.2-1.1.2-1.2-.1-.1-.3-.2-.5-.3Z"/></symbol>
@@ -52,6 +53,7 @@ function jsonLd(p, url) {
       "@type": "Person",
       name: p.nombre,
       jobTitle: p.categoriaLabel,
+      image: p.foto ? SITE + fotoUrl(p) : undefined,
       description: p.sobreMi ? p.sobreMi.slice(0, 500) : undefined,
       knowsAbout: splitList(p.sintomas).slice(0, 15),
       telephone: p.whatsapp ? "+" + p.whatsapp : undefined,
@@ -84,7 +86,7 @@ function osmEmbed(c) {
   return `https://www.openstreetmap.org/export/embed.html?bbox=${bbox}&layer=mapnik&marker=${c.lat.toFixed(6)},${c.lng.toFixed(6)}`;
 }
 
-const head = ({ title, desc, url, image, noindex, extra = "" }) => `<!DOCTYPE html>
+export const head = ({ title, desc, url, image, noindex, extra = "", type = "profile" }) => `<!DOCTYPE html>
 <html lang="es-AR">
 <head>
   <meta charset="UTF-8">
@@ -94,7 +96,7 @@ const head = ({ title, desc, url, image, noindex, extra = "" }) => `<!DOCTYPE ht
   ${noindex ? '<meta name="robots" content="noindex">' : `<link rel="canonical" href="${esc(url)}">`}
   <meta name="theme-color" content="#f5f3ee" media="(prefers-color-scheme: light)">
   <meta name="theme-color" content="#14211f" media="(prefers-color-scheme: dark)">
-  <meta property="og:type" content="profile">
+  <meta property="og:type" content="${type}">
   <meta property="og:site_name" content="Ariadna · Red de Salud Mental Paravachasca">
   <meta property="og:locale" content="es_AR">
   <meta property="og:title" content="${esc(title)}">
@@ -116,7 +118,7 @@ const head = ({ title, desc, url, image, noindex, extra = "" }) => `<!DOCTYPE ht
   ${extra}
 </head>`;
 
-const header = () => `
+export const header = () => `
   <div class="crisis-bar" role="note">
     <span>¿Estás en crisis o pensando en hacerte daño?</span>
     <a href="tel:08009990091" class="crisis-bar__call">Llamá gratis al <strong>0800 999 0091</strong></a>
@@ -130,20 +132,29 @@ const header = () => `
     </div>
   </header>`;
 
-const footer = () => `
+export const footer = () => `
   <footer class="site-footer">
     <div class="site-footer__inner">
       <div class="site-footer__brand">${MARK}<p><strong>Ariadna</strong> · Red de Salud Mental Paravachasca</p></div>
       <p class="site-footer__legal">Ariadna es un directorio comunitario y gratuito: no brinda atención, no intermedia turnos ni cobra comisiones. Cada profesional es responsable de la información que publica.</p>
       <nav class="site-footer__links" aria-label="Información">
         <a href="/">Buscar profesionales</a>
+        <a href="/salud-mental">Explorar por zona</a>
         <a href="/#preguntas-frecuentes">Preguntas frecuentes</a>
         <a href="/#ayuda-urgente">Ayuda urgente</a>
-        <a href="/#sumate">¿Sos profesional? Sumate</a>
+        <a href="/sumate">¿Sos profesional? Sumate</a>
+        <a href="/sobre">Sobre Ariadna</a>
         <a href="/privacidad.html">Privacidad y términos</a>
       </nav>
     </div>
   </footer>`;
+
+function crumbs(p) {
+  const prof = PROFESIONES.find((x) => x.value === p.categoria) || PROFESIONES.at(-1);
+  const loc = p.localidades[0];
+  const zona = loc && ZONAS.find((z) => z.nombre === loc);
+  return `<nav class="perfil__crumbs" aria-label="Ruta"><a href="/">Inicio</a> › <a href="${listadoPath(prof.slug)}">${esc(prof.plural)}</a>${zona ? ` › <a href="${listadoPath(prof.slug, zona.slug)}">${esc(zona.nombre)}</a>` : ""}</nav>`;
+}
 
 export function renderProfile(p, markSymbol) {
   const url = SITE + profilePath(p);
@@ -165,15 +176,16 @@ export function renderProfile(p, markSymbol) {
   ${sprite(markSymbol)}
   ${header()}
   <main class="perfil" id="contenido">
-    <nav class="perfil__crumbs" aria-label="Ruta"><a href="/">Profesionales</a> › <a href="/?cat=${encodeURIComponent(p.categoria)}">${esc(p.categoriaLabel)}</a>${p.localidad ? ` › <a href="/?localidad=${encodeURIComponent(p.localidad)}">${esc(p.localidad)}</a>` : ""}</nav>
+    ${crumbs(p)}
     <article class="ficha perfil__card">
       <div class="ficha__top">
-        <div class="avatar avatar--lg" style="background:${avatarColor(p.id)}" aria-hidden="true">${esc(initials(p.nombre))}</div>
+        ${avatarHTML(p, "avatar--lg")}
         <div>
           <span class="card__cat">${esc(p.categoriaLabel)}</span>
           <h1 class="perfil__name">${esc(p.nombre)}</h1>
           <p class="ficha__mat">${p.matricula ? `Matrícula ${esc(p.matricula)}` : "Matrícula no informada"}
             ${p.verificado ? ` · <span class="badge badge--ok"><svg class="i"><use href="#i-check"/></svg>Verificada</span>` : ""}</p>
+          ${p.aceptaNuevos ? `<p class="ficha__avail is-ok"><span aria-hidden="true">●</span> Tomando pacientes nuevos</p>` : `<p class="ficha__avail"><span aria-hidden="true">●</span> Sin turnos por ahora</p>`}
           ${p.localidades.length ? `<p class="perfil__where"><svg class="i" aria-hidden="true"><use href="#i-pin"/></svg>${esc(p.localidades.join(" · "))}${p.modalidades.online ? " · También online" : ""}</p>` : (p.modalidades.online ? `<p class="perfil__where">Atención online</p>` : "")}
         </div>
       </div>
@@ -237,7 +249,19 @@ export function renderProfile(p, markSymbol) {
 </html>`;
 }
 
-export function renderNotFound(markSymbol, { paused = false } = {}) {
+export function renderNotFound(markSymbol, { paused = false, page = false } = {}) {
+  if (page) return head({ title: "Página no encontrada · Ariadna", desc: "Esta página no existe.", url: SITE, image: `${SITE}/icons/og-image.png`, noindex: true }) + `
+<body class="perfil-page">
+  ${sprite(markSymbol)}
+  ${header()}
+  <main class="perfil perfil--empty">
+    <h1>No encontramos esta página</h1>
+    <p>Puede que el link esté incompleto. Podés buscar profesionales de salud mental del valle por nombre, zona o temática.</p>
+    <p><a class="btn btn-primary btn-lg" href="/">Buscar profesionales</a> <a class="btn btn-outline btn-lg" href="/salud-mental">Explorar por zona</a></p>
+  </main>
+  ${footer()}
+</body>
+</html>`;
   return head({ title: "Perfil no disponible · Ariadna", desc: "Este perfil no está disponible.", url: SITE, image: `${SITE}/icons/og-image.png`, noindex: true }) + `
 <body class="perfil-page">
   ${sprite(markSymbol)}

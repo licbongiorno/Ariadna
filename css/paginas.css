@@ -1,0 +1,63 @@
+/* Páginas informativas: Sumate a la red y Sobre Ariadna */
+.pg-hero { padding: clamp(2.5rem, 7vw, 5rem) 1.25rem 2rem;
+  background: radial-gradient(900px 320px at 85% -10%, var(--accent-soft), transparent 70%), radial-gradient(700px 300px at 0% 110%, var(--primary-soft), transparent 70%); }
+.pg-hero__inner { max-width: 860px; margin: 0 auto; text-align: center; }
+.pg-hero h1 { font-size: clamp(2.1rem, 6vw, 3.4rem); line-height: 1.08; margin: .3rem 0 1rem; }
+.pg-hero h1 em { color: var(--accent); font-style: italic; }
+.pg-hero__mark { width: 150px; height: auto; margin: 0 auto .6rem; display: block; }
+.pg-eyebrow { font-size: .8rem; letter-spacing: .12em; text-transform: uppercase; font-weight: 700; color: var(--accent); margin: 0; }
+.pg-lead { font-size: clamp(1.05rem, 2.4vw, 1.25rem); color: var(--text-muted); max-width: 640px; margin: 0 auto 1.4rem; }
+.pg-ctas { display: flex; gap: .7rem; justify-content: center; flex-wrap: wrap; }
+.pg-ctas--center { margin-top: 2rem; }
+.pg-small { font-size: .9rem; color: var(--text-muted); margin-top: .9rem; }
+.pg-invite { display: inline-block; background: var(--primary); color: #fff; border-radius: 999px; padding: .45rem 1rem; font-weight: 600; margin: 0 0 1rem; }
+
+.pg-section { max-width: var(--maxw); margin: 0 auto; padding: 2.5rem 1.25rem; }
+.pg-section > .section-title { text-align: center; }
+.pg-section__lead { text-align: center; color: var(--text-muted); max-width: 680px; margin: 0 auto 1.5rem; }
+.pg-center { text-align: center; margin-top: 1.5rem; }
+
+.pg-benefits { list-style: none; padding: 0; margin: 1.2rem 0 0; display: grid; gap: 1rem; grid-template-columns: repeat(auto-fit, minmax(min(100%, 280px), 1fr)); }
+.pg-benefits li { background: var(--surface); border: 1px solid var(--border); border-radius: var(--radius-lg); padding: 1.3rem; box-shadow: var(--shadow-sm); }
+.pg-benefits h3 { font-family: 'DM Serif Display', Georgia, serif; font-weight: 400; font-size: 1.35rem; margin: .6rem 0 .35rem; }
+.pg-benefits p { margin: 0; color: var(--text-muted); }
+.pg-ico { display: inline-grid; place-items: center; width: 46px; height: 46px; border-radius: 14px; background: var(--primary-soft); color: var(--primary-strong); font-weight: 700; font-size: 1.1rem; }
+
+.pg-steps { list-style: none; counter-reset: s; padding: 0; margin: 1.2rem auto 0; max-width: 760px; display: grid; gap: .8rem; }
+.pg-steps li { counter-increment: s; display: grid; grid-template-columns: auto 1fr; gap: .2rem 1rem; align-items: start; background: var(--surface); border: 1px solid var(--border); border-radius: var(--radius); padding: 1rem 1.2rem; }
+.pg-steps li::before { content: counter(s); grid-row: span 2; width: 40px; height: 40px; border-radius: 50%; background: var(--accent); color: #fff; display: grid; place-items: center; font-weight: 700; }
+.pg-steps strong { font-size: 1.05rem; }
+.pg-steps span { color: var(--text-muted); }
+
+.pg-kit { background: var(--surface-2); border-radius: var(--radius-lg); max-width: calc(var(--maxw) - 0rem); }
+.pg-invite-name { max-width: 560px; margin: 0 auto 1.5rem; display: grid; gap: .4rem; }
+.pg-invite-name label { font-weight: 600; }
+.pg-invite-name input { padding: .75rem .9rem; border: 1px solid var(--border); border-radius: var(--radius-sm); background: var(--surface); color: var(--text); font: inherit; }
+.pg-invite-name .pg-small { margin: 0; display: flex; flex-wrap: wrap; align-items: center; gap: .3rem .5rem; word-break: break-all; }
+.pg-kit__grid { display: grid; gap: 1rem; grid-template-columns: repeat(auto-fit, minmax(min(100%, 300px), 1fr)); }
+.pg-msg { background: var(--surface); border: 1px solid var(--border); border-radius: var(--radius-lg); padding: 1.1rem; display: grid; gap: .6rem; align-content: start; }
+.pg-msg h3, .pg-h3 { font-family: 'DM Serif Display', Georgia, serif; font-weight: 400; font-size: 1.25rem; margin: 0; }
+.pg-h3 { margin-top: 2rem; text-align: center; font-size: 1.5rem; }
+.pg-h3 + .pg-small { text-align: center; }
+.pg-msg textarea { width: 100%; resize: vertical; border: 1px solid var(--border); border-radius: var(--radius-sm); padding: .7rem; font: inherit; font-size: .9rem; background: var(--bg); color: var(--text); min-height: 180px; }
+.pg-msg__btns { display: flex; flex-wrap: wrap; gap: .45rem; }
+.pg-flyers { display: grid; gap: 1.5rem; grid-template-columns: repeat(auto-fit, minmax(min(100%, 260px), 1fr)); max-width: 760px; margin: 1rem auto 0; }
+.pg-flyer { margin: 0; display: grid; gap: .7rem; justify-items: center; text-align: center; }
+.pg-flyer canvas { width: 100%; max-width: 300px; height: auto; aspect-ratio: 9 / 16; border-radius: var(--radius); box-shadow: var(--shadow); background: #f5f3ee; }
+.pg-flyer figcaption { display: grid; gap: .5rem; justify-items: center; }
+
+.pg-faq { max-width: 760px; margin: 1rem auto 0; display: grid; gap: .6rem; }
+.pg-faq details { background: var(--surface); border: 1px solid var(--border); border-radius: var(--radius); padding: .9rem 1.1rem; }
+.pg-faq summary { cursor: pointer; font-weight: 600; }
+.pg-faq p { margin: .6rem 0 0; color: var(--text-muted); }
+.pg-join { padding-top: 1rem; }
+
+.pg-story { padding-top: 1rem; }
+.pg-story p, .pg-story li { font-size: 1.05rem; line-height: 1.7; }
+.pg-quote { margin: 1.5rem 0; padding: 1.2rem 1.4rem; border-left: 4px solid var(--accent); background: var(--accent-soft); border-radius: 0 var(--radius) var(--radius) 0;
+  font-family: 'DM Serif Display', Georgia, serif; font-style: italic; font-size: 1.4rem; color: var(--text); }
+.pg-values, .pg-contact { list-style: none; padding: 0; display: grid; gap: .6rem; }
+.pg-values li, .pg-contact li { background: var(--surface); border: 1px solid var(--border); border-radius: var(--radius); padding: .9rem 1.1rem; margin: 0; }
+.pg-values strong, .pg-contact strong { color: var(--text); }
+.pg-note { font-size: .95rem !important; background: var(--surface-2); padding: .9rem 1.1rem; border-radius: var(--radius); }
+@media (max-width: 560px) { .pg-head-cta { display: none; } }

@@ -25,3 +25,29 @@
   .perfil__card .ficha__top { align-items: flex-start; }
   .perfil__card .avatar--lg { width: 56px; height: 56px; font-size: 1.2rem; }
 }
+
+/* Listados por profesión y zona (/psicologos/alta-gracia…) */
+.lst { max-width: 900px; }
+.lst__head { margin-bottom: 1.4rem; }
+.lst__lead { font-size: 1.08rem; margin: .3rem 0 .6rem; }
+.lst__intro { color: var(--text-muted); margin: 0 0 1rem; max-width: 65ch; }
+.lst__list { list-style: none; margin: 0 0 1.5rem; padding: 0; display: grid; gap: .9rem; }
+.lst-card { display: grid; grid-template-columns: auto minmax(0, 1fr); gap: 1rem; align-items: start; background: var(--surface); border: 1px solid var(--border); border-radius: var(--radius-lg); padding: 1.1rem; box-shadow: var(--shadow-sm); }
+.lst-card__name { font-family: 'DM Serif Display', Georgia, serif; font-weight: 400; font-size: 1.35rem; margin: .1rem 0 .25rem; line-height: 1.15; }
+.lst-card__name a { color: var(--text); text-decoration: none; }
+.lst-card__name a:hover { text-decoration: underline; }
+.lst-card__meta { margin: 0 0 .35rem; color: var(--text-muted); font-size: .92rem; display: flex; flex-wrap: wrap; gap: .35rem; align-items: center; }
+.lst-card__txt { margin: 0 0 .3rem; font-size: .93rem; }
+.lst-card__cta { display: flex; gap: .5rem; flex-wrap: wrap; margin-top: .6rem; }
+.lst__h2 { font-family: 'DM Serif Display', Georgia, serif; font-weight: 400; font-size: 1.35rem; margin: 1.6rem 0 .7rem; }
+.lst__more { margin-top: .5rem; }
+.lst-chips { list-style: none; padding: 0; margin: 0; display: flex; flex-wrap: wrap; gap: .45rem; }
+.lst-chips a { display: inline-flex; align-items: center; gap: .4rem; padding: .45rem .85rem; border: 1px solid var(--border); border-radius: 999px; background: var(--surface); color: var(--text); text-decoration: none; font-size: .92rem; min-height: 40px; }
+.lst-chips a:hover { border-color: var(--primary); }
+.lst-chips a.is-on { background: var(--primary); border-color: var(--primary); color: #fff; }
+.lst-chips span { font-size: .78rem; opacity: .75; }
+.lst__join { background: var(--primary-soft); }
+@media (max-width: 560px) {
+  .lst-card { grid-template-columns: minmax(0, 1fr); }
+  .lst-card .avatar--lg { width: 56px; height: 56px; }
+}

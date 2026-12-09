@@ -1,7 +1,7 @@
 // GET /og/<id>.png → imagen 1200×630 para la vista previa al compartir un perfil
 import { ImageResponse } from "@vercel/og";
 import { readFile } from "node:fs/promises";
-import { getProfesional } from "./_lib/firestore.js";
+import { getProfesional, getFoto } from "./_lib/firestore.js";
 
 const fontSerif = readFile(new URL("./_fonts/DMSerifDisplay-Regular.ttf", import.meta.url));
 const fontSans = readFile(new URL("./_fonts/DMSans-Regular.ttf", import.meta.url));
@@ -17,7 +17,8 @@ export default async function handler(req, res) {
   if (!p || !p.activo) {
     res.statusCode = 302; res.setHeader("Location", "/icons/og-image.png"); res.setHeader("Cache-Control", "public, s-maxage=300"); return res.end();
   }
-  const [serif, sans, sansBold, logoSrc] = await Promise.all([fontSerif, fontSans, fontSansBold, logo]);
+  const [serif, sans, sansBold, logoSrc, foto] = await Promise.all([fontSerif, fontSans, fontSansBold, logo, p.foto ? getFoto(p.id).catch(() => "") : ""]);
+  const fotoSrc = /^data:image\/(jpeg|png);base64,/.test(foto) ? foto : "";
   const sub = [p.matricula ? `Mat. ${p.matricula}` : "", p.localidades.join(" · "), p.modalidades.online ? "Online" : ""].filter(Boolean).join("  ·  ");
   const nameSize = p.nombre.length > 28 ? 64 : p.nombre.length > 20 ? 76 : 88;
   const tags = [p.terapia, ...String(p.sintomas || "").split(/[,;]/)].map((t) => t.trim()).filter(Boolean).slice(0, 3);
@@ -28,11 +29,13 @@ export default async function handler(req, res) {
       h("div", { flexDirection: "column" },
         h("div", { fontFamily: "DM Serif Display", fontSize: 44, color: "#3b7d69", lineHeight: 1 }, "Ariadna"),
         h("div", { fontSize: 17, letterSpacing: 3, color: "#4f6762", marginTop: 8, fontWeight: 600 }, "RED DE SALUD MENTAL · PARAVACHASCA"))),
-    h("div", { flexDirection: "column" },
+    h("div", { alignItems: "center", justifyContent: "space-between", gap: 40 },
+    h("div", { flexDirection: "column", flex: 1 },
       h("div", { fontSize: 28, color: "#b86f4f", fontWeight: 600, letterSpacing: 2 }, p.categoriaLabel.toUpperCase()),
       h("div", { fontFamily: "DM Serif Display", fontSize: nameSize, color: "#1a2e2b", lineHeight: 1.05, marginTop: 10 }, p.nombre),
       sub ? h("div", { fontSize: 30, color: "#4f6762", marginTop: 16 }, sub) : null,
       tags.length ? h("div", { gap: 12, marginTop: 24, flexWrap: "wrap" }, tags.map((t) => h("div", { background: "#e6f1ec", color: "#2a6052", borderRadius: 999, padding: "8px 20px", fontSize: 24 }, t.length > 34 ? t.slice(0, 33) + "…" : t))) : null),
+    fotoSrc ? { type: "img", props: { src: fotoSrc, width: 230, height: 230, style: { borderRadius: 999, border: "8px solid #fff", boxShadow: "0 10px 30px rgba(26,46,43,.18)" } } } : null),
     h("div", { alignItems: "center", justifyContent: "space-between" },
       h("div", { background: "#25d366", color: "#fff", borderRadius: 999, padding: "14px 30px", fontSize: 28, fontWeight: 600 }, "Escribile directo por WhatsApp"),
       h("div", { fontFamily: "DM Serif Display", fontSize: 26, color: "#b86f4f", fontStyle: "italic" }, "te acercamos el hilo.")));

@@ -14,29 +14,27 @@ service cloud.firestore {
     }
     function str(v, min, max) { return v is string && v.size() >= min && v.size() <= max; }
     function optStr(d, k, max) { return !(k in d) || (d[k] is string && d[k].size() <= max); }
-    function boolMap(m) { return m is map && m.keys().hasOnly(['ninos','adolescentes','adultos','terceraEdad','individual','pareja','familia','grupal','presencial','online','domicilio','primeraSinCargo','valorSocial','factura','accesible','lsa']); }
+    // Mapas de opciones (modalidades, atención, terapias, extras): hasta 16 casillas.
+    function boolMap(m) { return m is map && m.size() <= 16; }
     function optNum(m, k) { return !(k in m) || m[k] == null || m[k] is number; }
-    function validLugar(l) {
-      return l is map && l.keys().hasOnly(['nombre','direccion','localidad','lat','lng'])
-        && optStr(l, 'nombre', 60) && optStr(l, 'direccion', 160) && optStr(l, 'localidad', 60)
-        && optNum(l, 'lat') && optNum(l, 'lng');
-    }
-    // Hasta 3 lugares de atención (las reglas no recorren listas: se revisa cada posición)
+    // Hasta 3 lugares de atención, cada uno un mapa chico {nombre, direccion, localidad, lat, lng}.
+    // (Se valida liviano: Firebase corta las reglas que hacen más de 1000 operaciones.)
+    function lugarOk(l) { return l is map && l.size() <= 5; }
     function validLugares(d) {
       return !('lugares' in d) || (d.lugares is list && d.lugares.size() <= 3
-        && (d.lugares.size() < 1 || validLugar(d.lugares[0]))
-        && (d.lugares.size() < 2 || validLugar(d.lugares[1]))
-        && (d.lugares.size() < 3 || validLugar(d.lugares[2])));
+        && (d.lugares.size() < 1 || lugarOk(d.lugares[0]))
+        && (d.lugares.size() < 2 || lugarOk(d.lugares[1]))
+        && (d.lugares.size() < 3 || lugarOk(d.lugares[2])));
     }
     function counter(d, k) { return !(k in d) || (d[k] is int && d[k] >= 0); }
 
     function validProfesional(d) {
-      return d.keys().hasOnly([
+      return d.keys().toSet().difference([
           'uid','nombre','matricula','categoria','profesionAfin','terapia','sintomas',
           'modalidades','modalidad','atencion','terapias','extras','horarios','obras_array','precio',
           'whatsapp','email','instagram','web','linkedin','facebook',
           'localidad','direcciones_array','coordenadas','lugares','googleMaps','sobreMi',
-          'activo','verificado','createdAt','updatedAt'])
+          'foto','aceptaNuevos','activo','verificado','createdAt','updatedAt'].toSet()).size() == 0
         && str(d.nombre, 2, 80)
         && str(d.matricula, 1, 40)
         && d.categoria in ['Psicólogo/a','Psiquiatra','Acompañante Terapéutico','Psicopedagogo/a','Afín a la salud mental']
@@ -52,6 +50,8 @@ service cloud.firestore {
         && (!('obras_array' in d) || (d.obras_array is list && d.obras_array.size() <= 30))
         && (!('direcciones_array' in d) || (d.direcciones_array is list && d.direcciones_array.size() <= 3))
         && (!('coordenadas' in d) || d.coordenadas == null || (d.coordenadas.lat is number && d.coordenadas.lng is number))
+        && (!('foto' in d) || (d.foto is int && d.foto >= 0))
+        && (!('aceptaNuevos' in d) || d.aceptaNuevos is bool)
         && d.activo is bool
         && d.updatedAt == request.time;
     }
@@ -75,6 +75,23 @@ service cloud.firestore {
         && request.resource.data.get('createdAt', null) == resource.data.get('createdAt', null);
 
       allow delete: if signedIn() && (resource.data.uid == request.auth.uid || isAdmin());
+    }
+
+    // ---------- Fotos de perfil (JPEG chico en base64, una por ficha) ----------
+    function profPath(id) { return /databases/$(database)/documents/profesionales/$(id); }
+    function ownsProf(id) {
+      return signedIn() && exists(profPath(id)) && get(profPath(id)).data.uid == request.auth.uid;
+    }
+    match /fotos/{id} {
+      allow read: if true;
+      allow create, update: if (ownsProf(id) || isAdmin())
+        && request.resource.data.keys().hasOnly(['uid','data','updatedAt'])
+        && request.resource.data.uid == get(profPath(id)).data.uid
+        && request.resource.data.data is string
+        && request.resource.data.data.size() <= 120000
+        && request.resource.data.data.matches('^data:image/(jpeg|png|webp);base64,[A-Za-z0-9+/=]+$')
+        && request.resource.data.updatedAt == request.time;
+      allow delete: if ownsProf(id) || isAdmin() || (signedIn() && resource.data.uid == request.auth.uid);
     }
 
     // ---------- Estadísticas anónimas: visitas y contactos por ficha ----------
