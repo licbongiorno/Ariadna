@@ -1068,18 +1068,20 @@ $("#btn-install").addEventListener("click", async () => {
   } else openDialog($("#dlg-ios"));
 });
 
+let updateRequested = false;
 function registerSW() {
   if (!("serviceWorker" in navigator) || location.protocol === "file:") return;
   navigator.serviceWorker.register("sw.js").then((reg) => {
-    const ask = (w) => toast("Hay una versión nueva de Ariadna.", { action: { label: "Actualizar", run: () => w.postMessage("skip-waiting") }, timeout: 0 });
+    const ask = (w) => toast("Hay una versión nueva de Ariadna.", { action: { label: "Actualizar", run: () => { updateRequested = true; w.postMessage("skip-waiting"); } }, timeout: 0 });
     if (reg.waiting && navigator.serviceWorker.controller) ask(reg.waiting);
     reg.addEventListener("updatefound", () => {
       const w = reg.installing;
       w?.addEventListener("statechange", () => { if (w.state === "installed" && navigator.serviceWorker.controller) ask(w); });
     });
   }).catch((e) => console.warn("SW:", e));
+  // Recarga sólo si la persona eligió "Actualizar" (no en la primera instalación)
   let reloaded = false;
-  navigator.serviceWorker.addEventListener("controllerchange", () => { if (!reloaded) { reloaded = true; location.reload(); } });
+  navigator.serviceWorker.addEventListener("controllerchange", () => { if (updateRequested && !reloaded) { reloaded = true; location.reload(); } });
 }
 
 window.addEventListener("online", () => { $("#offline-note").hidden = true; loadProfesionales(); });
@@ -1089,15 +1091,44 @@ window.addEventListener("offline", () => { $("#offline-note").hidden = false; })
 // Animación de inicio
 // ------------------------------------------------------------
 const introStart = performance.now();
+let introSkip = false;
+let introTimer = 0, introRun = null;
+$("#intro")?.addEventListener("pointerdown", () => { // tocar saltea la intro
+  introSkip = true;
+  if (introRun) { clearTimeout(introTimer); introRun(); } else hideIntro();
+});
 function hideIntro() {
-  const intro = $("#intro"); if (!intro || intro.classList.contains("is-done")) return;
-  const min = matchMedia("(prefers-reduced-motion: reduce)").matches ? 0 : intro.classList.contains("is-quick") ? 550 : 1900; // deja terminar el dibujo del hilo
-  setTimeout(() => {
-    intro.classList.add("is-done");
-    setTimeout(() => intro.remove(), 700);
-  }, Math.max(0, min - (performance.now() - introStart)));
+  const intro = $("#intro"); if (!intro || introRun) return;
+  const reduced = matchMedia("(prefers-reduced-motion: reduce)").matches;
+  // Deja terminar el dibujo del hilo, el sol y la frase
+  const min = reduced || introSkip ? 0 : intro.classList.contains("is-quick") ? 900 : 2700;
+  introRun = () => {
+    if (intro.dataset.leaving) return;
+    intro.dataset.leaving = "1";
+    const from = intro.querySelector(".intro__mark");
+    const target = document.querySelector(".site-header .brand__mark");
+    const r1 = from?.getBoundingClientRect(), r2 = target?.getBoundingClientRect();
+    const canFly = !reduced && r1 && r2 && r2.width > 0 && r2.bottom > 0;
+    if (!canFly) {
+      intro.classList.add("is-done");
+      setTimeout(() => intro.remove(), 500);
+      return;
+    }
+    // FLIP: el logo de la intro viaja hasta el del encabezado
+    target.style.visibility = "hidden";
+    intro.classList.add("is-leaving");
+    const dx = r2.left - r1.left, dy = r2.top - r1.top, k = r2.width / r1.width;
+    const anim = from.animate(
+      [{ transform: "none" }, { transform: `translate(${dx}px, ${dy}px) scale(${k})` }],
+      { duration: 750, easing: "cubic-bezier(.65,0,.35,1)", fill: "forwards" }
+    );
+    const done = () => { target.style.visibility = ""; intro.remove(); };
+    anim.onfinish = done;
+    setTimeout(() => { if (intro.isConnected) done(); }, 1200);
+  };
+  introTimer = setTimeout(introRun, Math.max(0, min - (performance.now() - introStart)));
 }
-setTimeout(hideIntro, 3500); // nunca bloquea más de 3,5 s
+setTimeout(hideIntro, 4200); // nunca bloquea más de ~4 s
 
 // ------------------------------------------------------------
 // Inicio

@@ -103,7 +103,7 @@ h1, h2, h3 { font-family: 'DM Serif Display', Georgia, serif; font-weight: 400; 
 }
 .site-header__inner { max-width: var(--maxw); margin: 0 auto; padding: .6rem 1.25rem; min-height: var(--header-h); display: flex; align-items: center; justify-content: space-between; gap: 1rem; }
 .brand { display: flex; align-items: center; gap: .7rem; text-decoration: none; color: var(--accent-logo); min-width: 0; }
-.brand__mark { width: 56px; height: auto; aspect-ratio: 114/64; color: var(--accent-logo); flex: none; }
+.brand__mark { width: 62px; height: auto; aspect-ratio: 160/92; color: var(--accent-logo); flex: none; }
 .brand__text { display: grid; line-height: 1.05; min-width: 0; }
 .brand__name { font-family: 'DM Serif Display', Georgia, serif; font-size: 1.75rem; color: var(--primary); }
 .brand__tag { font-size: .68rem; letter-spacing: .12em; text-transform: uppercase; color: var(--text-muted); white-space: nowrap; overflow: hidden; text-overflow: ellipsis; }
