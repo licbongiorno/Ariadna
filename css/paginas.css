@@ -61,3 +61,4 @@
 .pg-values strong, .pg-contact strong { color: var(--text); }
 .pg-note { font-size: .95rem !important; background: var(--surface-2); padding: .9rem 1.1rem; border-radius: var(--radius); }
 @media (max-width: 560px) { .pg-head-cta { display: none; } }
+.pg-motto { margin: -.4rem auto 1rem; color: var(--text-muted); font-style: italic; font-size: 1.05rem; }

@@ -641,3 +641,5 @@ select, .filter select, .select-compact {
 .obras-quick { display: flex; flex-wrap: wrap; gap: .35rem; margin-top: .45rem; }
 .obras-quick .chip { font-size: .85rem; }
 .obras-field { grid-column: 1 / -1; }
+
+.hero__motto { margin: .6rem auto 0; max-width: 560px; color: var(--text-muted); font-size: 1rem; font-style: italic; }

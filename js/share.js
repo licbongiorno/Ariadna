@@ -96,7 +96,9 @@ export async function cardCanvas(p) {
   ctx.fillStyle = C.muted; ctx.font = '400 30px "DM Sans", system-ui, sans-serif';
   ctx.fillText("y escribirme por WhatsApp", W / 2, qy + qs + 156);
   ctx.fillStyle = C.terra; ctx.font = 'italic 400 30px "DM Serif Display", Georgia, serif';
-  ctx.fillText("No te sacamos del laberinto, te acercamos el hilo.", W / 2, H - 70);
+  ctx.fillText("No te sacamos del laberinto, te acercamos el hilo.", W / 2, H - 95);
+  ctx.fillStyle = C.muted; ctx.font = '400 24px "DM Sans", system-ui, sans-serif';
+  ctx.fillText("El hilo es ese primer contacto con alguien que sepa acompañarte.", W / 2, H - 55);
   return cv;
 }
 

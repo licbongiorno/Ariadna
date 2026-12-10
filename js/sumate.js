@@ -164,10 +164,12 @@ async function flyer(kind, W, H, target) {
   ctx.fillStyle = C.sage; ctx.font = font(600, 30);
   ctx.fillText(SITE.replace(/^https?:\/\//, "") + (isSumate ? "/sumate" : ""), W / 2, qy + qs + 140 * u);
   ctx.fillStyle = C.terra; ctx.font = `italic ${font(400, 30, "DM Serif Display")}`;
-  ctx.fillText("No te sacamos del laberinto, te acercamos el hilo.", W / 2, H - 60 * u);
+  ctx.fillText("No te sacamos del laberinto, te acercamos el hilo.", W / 2, H - 78 * u);
+  ctx.fillStyle = C.muted; ctx.font = font(400, 22);
+  ctx.fillText("El hilo es ese primer contacto con alguien que sepa acompañarte.", W / 2, H - 42 * u);
   if (!isSumate) {
     ctx.fillStyle = C.muted; ctx.font = font(500, 24);
-    ctx.fillText("¿Crisis o urgencia? Llamá gratis al 0800 999 0091 (24 h) · 107 · 911", W / 2, H - 110 * u);
+    ctx.fillText("¿Crisis o urgencia? Llamá gratis al 0800 999 0091 (24 h) · 107 · 911", W / 2, H - 125 * u);
   }
   return cv;
 }
