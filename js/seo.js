@@ -24,15 +24,45 @@ export const PROFESIONES = [
   },
   {
     slug: "terapistas-ocupacionales", value: "Terapista Ocupacional", plural: "Terapistas ocupacionales", singular: "terapista ocupacional", area: "terapia ocupacional",
-    intro: "La terapia ocupacional ayuda a recuperar o construir autonomía en las actividades de todos los días: el cuidado personal, el juego, el estudio, el trabajo y la vida en comunidad."
+    intro: "La terapia ocupacional trabaja sobre las ocupaciones significativas de cada persona (vestirse, comer, jugar, escribir, organizarse) para que pueda realizarlas con la mayor autonomía posible.",
+    mas: "En las infancias suele abordar el procesamiento sensorial, la motricidad fina y el juego; en personas adultas, la recuperación de habilidades para la vida diaria. Trabaja en articulación con psicomotricidad, kinesiología, psicología y la escuela.",
+    cuando: [
+      "Dificultades para vestirse, alimentarse o higienizarse de forma independiente.",
+      "Hipersensibilidad o poca respuesta a ruidos, texturas, luces o movimientos.",
+      "Dificultades en la motricidad fina: agarrar el lápiz, recortar, abrochar.",
+      "Torpeza, poca tolerancia a la frustración en el juego o dificultad para organizarse.",
+      "Necesidad de adaptaciones en la escuela o en el hogar.",
+      "Recuperación de habilidades cotidianas en personas adultas."
+    ],
+    como: [
+      "Evaluación inicial del desempeño en las actividades diarias.",
+      "Plan de intervención con objetivos funcionales y medibles.",
+      "Sesiones a través del juego y de actividades significativas.",
+      "Orientación a la familia y sugerencias de adaptaciones para la casa y la escuela."
+    ]
   },
   {
     slug: "arteterapeutas", value: "Arteterapeuta", plural: "Arteterapeutas", singular: "arteterapeuta", area: "arteterapia",
-    intro: "La arteterapia usa el dibujo, la pintura, el modelado, la música o el movimiento como forma de expresar y elaborar lo que cuesta poner en palabras. No hace falta saber de arte."
+    intro: "La arteterapia usa el dibujo, la pintura, el modelado, la música o el movimiento como forma de expresar y elaborar lo que cuesta poner en palabras. No hace falta saber de arte.",
+    mas: "Puede ser un espacio individual o grupal, para infancias, adolescencias y personas adultas. Muchas veces se suma a un tratamiento psicológico o psiquiátrico, en coordinación con el equipo tratante.",
+    cuando: [
+      "Cuesta poner en palabras lo que te pasa.",
+      "Atravesás una situación de angustia, estrés, duelo o un cambio importante.",
+      "En niñas y niños, para expresar emociones a través del juego y la creación.",
+      "Como complemento de un tratamiento psicológico o psiquiátrico.",
+      "Para fortalecer la autoestima, la creatividad o los vínculos en un espacio grupal."
+    ]
   },
   {
-    slug: "dai", value: "DAI", plural: "DAI (docentes de apoyo a la inclusión)", singular: "DAI (docente de apoyo a la inclusión)", area: "apoyo a la inclusión escolar",
-    intro: "La DAI (docente de apoyo a la inclusión, también llamada maestra integradora) acompaña a niñas, niños y adolescentes con discapacidad o dificultades en su escolaridad, junto con la escuela y la familia."
+    slug: "dai", value: "DAI", plural: "DAI (docentes de apoyo a la inclusión)", pluralMin: "DAI (docentes de apoyo a la inclusión)", sobre: "Sobre el apoyo a la inclusión escolar", singular: "DAI (docente de apoyo a la inclusión)", area: "apoyo a la inclusión escolar",
+    intro: "La inclusión escolar acompaña a estudiantes con discapacidad o con necesidades específicas de apoyo para que puedan aprender y participar plenamente en la escuela común.",
+    mas: "En Córdoba, el apoyo dentro del aula lo brinda la figura del Docente de Apoyo a la Inclusión (DAI). En otras provincias, como Buenos Aires, se la conoce como MAI o maestra integradora: es el mismo tipo de acompañamiento. Trabaja junto a docentes, equipos directivos y familias, en coordinación con los profesionales tratantes del estudiante.",
+    cuando: [
+      "Tu hijo o hija tiene CUD y necesita apoyos en la escuela.",
+      "La escuela sugiere sumar un/a docente de apoyo a la inclusión (DAI).",
+      "Hacen falta adecuaciones curriculares o de acceso.",
+      "Querés orientación sobre cómo iniciar el trámite."
+    ]
   },
   {
     slug: "salud-mental", value: "", plural: "Profesionales de salud mental", singular: "profesional de salud mental", area: "salud mental",

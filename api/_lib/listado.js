@@ -47,8 +47,8 @@ export function renderListado(profs, prof, zona, markSymbol) {
   const n = lista.length;
   const donde = !zona ? "en el Valle de Paravachasca" : zona.slug === ONLINE.slug ? "con atención online" : `en ${zona.nombre}`;
   const desc = n
-    ? `${n} ${n === 1 ? prof.singular : prof.plural.toLowerCase()} ${donde}. Mirá enfoques, obras sociales y valores, y escribiles directo por WhatsApp. Directorio gratuito y comunitario.`
-    : `Buscá ${prof.plural.toLowerCase()} ${donde} en Ariadna, la red de salud mental del Valle de Paravachasca.`;
+    ? `${n} ${n === 1 ? prof.singular : (prof.pluralMin || prof.plural.toLowerCase())} ${donde}. Mirá enfoques, obras sociales y valores, y escribiles directo por WhatsApp. Directorio gratuito y comunitario.`
+    : `Buscá ${(prof.pluralMin || prof.plural.toLowerCase())} ${donde} en Ariadna, la red de salud mental del Valle de Paravachasca.`;
 
   // Si no hay nadie en esa zona: sugerimos online y todo el valle.
   const alternativas = !n && zona && zona.slug !== ONLINE.slug
@@ -87,8 +87,8 @@ export function renderListado(profs, prof, zona, markSymbol) {
     <header class="lst__head">
       <h1 class="perfil__name">${esc(titulo)}</h1>
       <p class="lst__lead">${n
-        ? `<strong>${n} ${n === 1 ? prof.singular : prof.plural.toLowerCase()}</strong> ${donde}. Escribiles directo por WhatsApp: sin intermediarios, sin registro y sin costo.`
-        : `Todavía no hay ${prof.plural.toLowerCase()} ${donde} en Ariadna.`}</p>
+        ? `<strong>${n} ${n === 1 ? prof.singular : (prof.pluralMin || prof.plural.toLowerCase())}</strong> ${donde}. Escribiles directo por WhatsApp: sin intermediarios, sin registro y sin costo.`
+        : `Todavía no hay ${(prof.pluralMin || prof.plural.toLowerCase())} ${donde} en Ariadna.`}</p>
       <p class="lst__intro">${esc(prof.intro)}</p>
       <p><a class="btn btn-primary" href="/?${esc(filtros.toString())}">Buscar con más filtros</a></p>
     </header>
@@ -96,6 +96,11 @@ export function renderListado(profs, prof, zona, markSymbol) {
     ${n ? `<ul class="lst__list">${lista.map(cardHTML).join("")}</ul>` : ""}
     ${alternativas.length ? `<h2 class="lst__h2">Con atención online</h2><ul class="lst__list">${alternativas.map(cardHTML).join("")}</ul>` : ""}
 
+    ${prof.mas || prof.cuando ? `<section class="lst__about"><h2 class="lst__h2">${esc(prof.sobre || "Sobre la " + prof.area)}</h2>
+      ${prof.mas ? `<p>${esc(prof.mas)}</p>` : ""}
+      ${prof.cuando ? `<h3>¿Cuándo consultar?</h3><ul>${prof.cuando.map((x) => `<li>${esc(x)}</li>`).join("")}</ul>` : ""}
+      ${prof.como ? `<h3>Cómo se trabaja</h3><ul>${prof.como.map((x) => `<li>${esc(x)}</li>`).join("")}</ul>` : ""}
+    </section>` : ""}
     ${otrasProfs.length > 1 || (otrasProfs.length && !otrasProfs[0].on) ? `<section class="lst__more"><h2 class="lst__h2">Otras profesiones ${zona ? (zona.slug === ONLINE.slug ? "online" : "en " + esc(zona.nombre)) : "en el valle"}</h2>${chips(otrasProfs)}</section>` : ""}
     ${otrasZonas.length ? `<section class="lst__more"><h2 class="lst__h2">${esc(prof.plural)} por zona</h2>${chips(otrasZonas)}</section>` : ""}
 

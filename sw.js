@@ -1,5 +1,5 @@
 // Service worker de Ariadna: app instalable y usable sin conexión.
-const VERSION = "ariadna-v3.6.0";
+const VERSION = "ariadna-v3.6.1";
 const SHELL = [
   "./", "index.html", "css/styles.css",
   "js/app.js", "js/utils.js", "js/config.js", "js/map.js", "js/places.js", "js/share.js", "js/photo.js", "js/seo.js", "js/obras.js", "js/vendor/qrcode.mjs",

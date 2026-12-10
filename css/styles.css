@@ -645,3 +645,8 @@ select, .filter select, .select-compact {
 .obras-field { grid-column: 1 / -1; }
 
 .hero__motto { margin: .6rem auto 0; max-width: 560px; color: var(--text-muted); font-size: 1rem; font-style: italic; }
+
+.guide__more { margin: .2rem 0 .6rem; font-size: .92rem; color: var(--text-muted); }
+.guide__more summary { cursor: pointer; font-weight: 600; color: var(--text); }
+.guide__more ul { padding-left: 1.1rem; margin: .4rem 0 0; }
+.guide__more li { margin-bottom: .25rem; }

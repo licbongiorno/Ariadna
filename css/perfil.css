@@ -51,3 +51,8 @@
   .lst-card { grid-template-columns: minmax(0, 1fr); }
   .lst-card .avatar--lg { width: 56px; height: 56px; }
 }
+
+.lst__about { max-width: 70ch; color: var(--text-muted); }
+.lst__about h3 { font-size: 1rem; color: var(--text); margin: 1rem 0 .4rem; }
+.lst__about ul { padding-left: 1.2rem; margin: 0; }
+.lst__about li { margin-bottom: .35rem; }

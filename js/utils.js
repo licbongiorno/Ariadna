@@ -308,7 +308,7 @@ export function normalizeProfesional(id, raw) {
 
   const extra = [];
   for (const [k, v] of Object.entries({ ...p.atencion, ...p.terapias, ...p.modalidades, ...p.extras })) if (v) extra.push(SINONIMOS[k] || k);
-  p._haystack = fold([p.nombre, p.categoriaLabel, p.categoria, p.terapia, p.sintomas, p.obras.join(" "),
+  p._haystack = fold([p.nombre, p.categoriaLabel, p.categoria, cat?.kw || "", p.terapia, p.sintomas, p.obras.join(" "),
     p.localidades.join(" "), lugares.map((l) => l.nombre).join(" "), p.direcciones.join(" "), p.sobreMi, p.precio, p.horarios, extra.join(" ")].join(" "));
   return p;
 }
