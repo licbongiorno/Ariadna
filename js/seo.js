@@ -23,8 +23,20 @@ export const PROFESIONES = [
     intro: "La psicopedagogía aborda las dificultades en el aprendizaje, la atención y la escolaridad, en niñas, niños, adolescentes y personas adultas."
   },
   {
+    slug: "terapistas-ocupacionales", value: "Terapista Ocupacional", plural: "Terapistas ocupacionales", singular: "terapista ocupacional", area: "terapia ocupacional",
+    intro: "La terapia ocupacional ayuda a recuperar o construir autonomía en las actividades de todos los días: el cuidado personal, el juego, el estudio, el trabajo y la vida en comunidad."
+  },
+  {
+    slug: "arteterapeutas", value: "Arteterapeuta", plural: "Arteterapeutas", singular: "arteterapeuta", area: "arteterapia",
+    intro: "La arteterapia usa el dibujo, la pintura, el modelado, la música o el movimiento como forma de expresar y elaborar lo que cuesta poner en palabras. No hace falta saber de arte."
+  },
+  {
+    slug: "dai", value: "DAI", plural: "DAI (docentes de apoyo a la inclusión)", singular: "DAI (docente de apoyo a la inclusión)", area: "apoyo a la inclusión escolar",
+    intro: "La DAI (docente de apoyo a la inclusión, también llamada maestra integradora) acompaña a niñas, niños y adolescentes con discapacidad o dificultades en su escolaridad, junto con la escuela y la familia."
+  },
+  {
     slug: "salud-mental", value: "", plural: "Profesionales de salud mental", singular: "profesional de salud mental", area: "salud mental",
-    intro: "Psicología, psiquiatría, acompañamiento terapéutico, psicopedagogía y otras disciplinas afines: profesionales que atienden en el Valle de Paravachasca y online."
+    intro: "Psicología, psiquiatría, acompañamiento terapéutico, psicopedagogía, terapia ocupacional, arteterapia, apoyo a la inclusión y otras disciplinas afines: profesionales que atienden en el Valle de Paravachasca y online."
   }
 ];
 

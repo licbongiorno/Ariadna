@@ -1361,7 +1361,8 @@ const GUIA = [
   { key: "que", q: "¿Qué está pasando?", hint: "Elegí lo que más se parezca. No hace falta tener un diagnóstico.", opts: [
     ["ansiedad", "Ansiedad, estrés o ataques de pánico"], ["animo", "Tristeza, desánimo o falta de ganas"], ["duelo", "Una pérdida o un duelo"],
     ["vinculos", "Conflictos en la pareja, la familia o el trabajo"], ["consumo", "Consumo de alcohol u otras sustancias"],
-    ["aprendizaje", "Dificultades en la escuela o el aprendizaje"], ["medicacion", "Necesito evaluar medicación o un diagnóstico"],
+    ["aprendizaje", "Dificultades en la escuela o el aprendizaje"], ["inclusion", "Apoyo para la inclusión escolar"],
+    ["autonomia", "Ganar autonomía en las actividades diarias"], ["arte", "Expresarme a través del arte"], ["medicacion", "Necesito evaluar medicación o un diagnóstico"],
     ["acompanamiento", "Necesito acompañamiento en la vida diaria"], ["nose", "No sé bien, quiero hablar con alguien"]] },
   { key: "como", q: "¿Cómo preferís la atención?", opts: [
     ["presencial", "En consultorio"], ["online", "Online (videollamada)"], ["domicilio", "A domicilio"], ["", "Me da igual"]] }
@@ -1373,6 +1374,9 @@ const GUIA_RESULT = {
   vinculos: { cat: "Psicólogo/a", q: "", txt: "La psicología trabaja los vínculos de pareja, familia o trabajo, también en formato de pareja o familiar." },
   consumo: { cat: "", q: "adicciones", txt: "El consumo problemático se trabaja con psicología y, a veces, con psiquiatría o acompañamiento terapéutico." },
   aprendizaje: { cat: "Psicopedagogo/a", q: "", txt: "La psicopedagogía evalúa y acompaña las dificultades de aprendizaje y escolares." },
+  inclusion: { cat: "DAI", q: "", txt: "La DAI (docente de apoyo a la inclusión) acompaña la escolaridad junto con la escuela y la familia. La psicopedagogía también puede ayudar." },
+  autonomia: { cat: "Terapista Ocupacional", q: "", txt: "La terapia ocupacional trabaja la autonomía en el cuidado personal, el juego, el estudio y el trabajo." },
+  arte: { cat: "Arteterapeuta", q: "", txt: "La arteterapia usa el arte para expresar y elaborar lo que cuesta poner en palabras." },
   medicacion: { cat: "Psiquiatra", q: "", txt: "La psiquiatría es la especialidad médica que diagnostica y, si hace falta, indica medicación." },
   acompanamiento: { cat: "Acompañante Terapéutico", q: "", txt: "El acompañamiento terapéutico sostiene en la vida cotidiana, en coordinación con el equipo tratante." },
   nose: { cat: "Psicólogo/a", q: "", txt: "Ante la duda, una primera entrevista con psicología ayuda a ordenar qué necesitás." }

@@ -13,11 +13,11 @@
       "destination": "/api/perfil?path=:path*"
     },
     {
-      "source": "/:prof(psicologos|psiquiatras|acompanantes-terapeuticos|psicopedagogos|salud-mental)",
+      "source": "/:prof(psicologos|psiquiatras|acompanantes-terapeuticos|psicopedagogos|terapistas-ocupacionales|arteterapeutas|dai|salud-mental)",
       "destination": "/api/listado?prof=:prof"
     },
     {
-      "source": "/:prof(psicologos|psiquiatras|acompanantes-terapeuticos|psicopedagogos|salud-mental)/:zona",
+      "source": "/:prof(psicologos|psiquiatras|acompanantes-terapeuticos|psicopedagogos|terapistas-ocupacionales|arteterapeutas|dai|salud-mental)/:zona",
       "destination": "/api/listado?prof=:prof&zona=:zona"
     },
     {

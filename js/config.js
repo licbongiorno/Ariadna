@@ -28,6 +28,9 @@ export const CATEGORIAS = [
   { value: "Psiquiatra", label: "Psiquiatría", short: "Psiquiatra" },
   { value: "Acompañante Terapéutico", label: "Acompañamiento terapéutico", short: "Acompañante terapéutico" },
   { value: "Psicopedagogo/a", label: "Psicopedagogía", short: "Psicopedagogo/a" },
+  { value: "Terapista Ocupacional", label: "Terapia ocupacional", short: "Terapista ocupacional" },
+  { value: "Arteterapeuta", label: "Arteterapia", short: "Arteterapeuta" },
+  { value: "DAI", label: "DAI · Apoyo a la inclusión", short: "DAI (docente de apoyo a la inclusión)" },
   { value: "Afín a la salud mental", label: "Otras disciplinas afines", short: "Profesional afín" }
 ];
 

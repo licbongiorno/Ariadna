@@ -37,7 +37,7 @@ service cloud.firestore {
           'foto','aceptaNuevos','activo','verificado','createdAt','updatedAt'].toSet()).size() == 0
         && str(d.nombre, 2, 80)
         && str(d.matricula, 1, 40)
-        && d.categoria in ['Psicólogo/a','Psiquiatra','Acompañante Terapéutico','Psicopedagogo/a','Afín a la salud mental']
+        && d.categoria in ['Psicólogo/a','Psiquiatra','Acompañante Terapéutico','Psicopedagogo/a','Terapista Ocupacional','Arteterapeuta','DAI','Afín a la salud mental']
         && str(d.terapia, 1, 120)
         && d.whatsapp is string && d.whatsapp.matches('^[0-9]{8,15}$')
         && boolMap(d.modalidades) && boolMap(d.atencion) && boolMap(d.terapias)

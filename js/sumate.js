@@ -45,7 +45,7 @@ Armás tu ficha en 5 minutos con tu cuenta de Google 👉 ${link}`,
 
 ${n ? `Mi nombre es ${n} y les escribo` : "Les escribimos"} para presentarles Ariadna – Red de Salud Mental Paravachasca (${SITE}), un directorio comunitario y gratuito de profesionales de salud mental del Valle de Paravachasca (Alta Gracia y alrededores).
 
-Ariadna permite que cualquier persona encuentre psicólogos/as, psiquiatras, acompañantes terapéuticos/as, psicopedagogos/as y otras disciplinas afines por zona, temática, modalidad y obra social, y que les contacte directamente por WhatsApp. No cobra comisiones ni intermedia turnos.
+Ariadna permite que cualquier persona encuentre psicólogos/as, psiquiatras, acompañantes terapéuticos/as, psicopedagogos/as, terapistas ocupacionales, arteterapeutas, DAI y otras disciplinas afines por zona, temática, modalidad y obra social, y que les contacte directamente por WhatsApp. No cobra comisiones ni intermedia turnos.
 
 Les agradeceríamos difundirla entre sus matriculados/as e integrantes. Para sumarse: ${link}
 
