@@ -1,7 +1,7 @@
 // ============================================================
 // Utilidades puras (sin DOM ni Firebase) — fáciles de testear
 // ============================================================
-import { CATEGORIAS, LOCALIDADES } from "./config.js";
+import { CATEGORIAS, LOCALIDADES, DESTACADOS } from "./config.js";
 import { OBRAS } from "./obras.js";
 
 /** Escapa texto para insertarlo en HTML (contenido y atributos). */
@@ -378,7 +378,10 @@ export function filterProfesionales(list, f) {
 export function sortProfesionales(list, mode, opts = {}) {
   // Quienes no toman pacientes nuevos van al final (siguen visibles).
   const sorted = sortBase(list, mode, opts);
-  return mode === "az" ? sorted : [...sorted.filter((p) => p.aceptaNuevos !== false), ...sorted.filter((p) => p.aceptaNuevos === false)];
+  const out = mode === "az" ? sorted : [...sorted.filter((p) => p.aceptaNuevos !== false), ...sorted.filter((p) => p.aceptaNuevos === false)];
+  // En el orden por defecto (aleatorio), las fichas destacadas van primero.
+  if (mode !== "random" && mode) return out;
+  return [...out.filter((p) => DESTACADOS.includes(p.id)), ...out.filter((p) => !DESTACADOS.includes(p.id))];
 }
 
 function sortBase(list, mode, { seed = 1, here = null } = {}) {

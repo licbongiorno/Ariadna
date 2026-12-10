@@ -34,6 +34,10 @@ export const CATEGORIAS = [
   { value: "Afín a la salud mental", label: "Otras disciplinas afines", short: "Profesional afín" }
 ];
 
+// Fichas que salen primeras en el orden por defecto (aleatorio) y en las páginas por zona.
+// Va el ID del documento de Firestore (es lo que está al final del link del perfil).
+export const DESTACADOS = ["WZnSc5R5DU0sIKDfJJRl"]; // Lic. Nicolás Bongiorno
+
 export const LOCALIDADES = [
   "Alta Gracia", "Anisacate", "Bouwer", "Despeñaderos", "Dique Chico",
   "Falda del Carmen", "La Bolsa", "La Paisanita", "La Rancherita", "La Serranita",

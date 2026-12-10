@@ -6,6 +6,7 @@ import {
   ONLINE, matchListado, listadoPath, listadoTitulo, combinaciones
 } from "../../js/seo.js";
 import { head, header, footer, sprite } from "./render.js";
+import { DESTACADOS } from "../../js/config.js";
 import { SITE } from "./firestore.js";
 
 function cardHTML(p) {
@@ -40,7 +41,7 @@ function chips(items) {
  */
 export function renderListado(profs, prof, zona, markSymbol) {
   const lista = matchListado(profs, prof, zona)
-    .sort((a, b) => (b.aceptaNuevos - a.aceptaNuevos) || (b.verificado - a.verificado) || (!!b.foto - !!a.foto) || a.nombre.localeCompare(b.nombre, "es"));
+    .sort((a, b) => (DESTACADOS.includes(b.id) - DESTACADOS.includes(a.id)) || (b.aceptaNuevos - a.aceptaNuevos) || (b.verificado - a.verificado) || (!!b.foto - !!a.foto) || a.nombre.localeCompare(b.nombre, "es"));
   const path = listadoPath(prof.slug, zona?.slug);
   const url = SITE + path;
   const titulo = listadoTitulo(prof, zona);
