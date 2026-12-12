@@ -50,4 +50,4 @@ export async function listProfesionales() {
   return out;
 }
 
-export const SITE = "https://ariadna-delta.vercel.app";
+export const SITE = "https://www.redariadna.com.ar";

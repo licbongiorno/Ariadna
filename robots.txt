@@ -1,4 +1,4 @@
 User-agent: *
 Allow: /
 
-Sitemap: https://ariadna-delta.vercel.app/sitemap.xml
+Sitemap: https://www.redariadna.com.ar/sitemap.xml

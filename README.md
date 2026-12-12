@@ -4,7 +4,7 @@
 
 Directorio comunitario de profesionales de salud mental del Valle de Paravachasca (Alta Gracia, Anisacate, La Bolsa, Los Aromos y alrededores): psicología, psiquiatría, acompañamiento terapéutico, psicopedagogía y disciplinas afines. Las personas buscan, comparan y escriben directo por WhatsApp, **sin registrarse**.
 
-Sitio: https://ariadna-delta.vercel.app/
+Sitio: https://www.redariadna.com.ar/ (la dirección vieja ariadna-delta.vercel.app redirige sola)
 
 ## Qué incluye
 
@@ -84,7 +84,7 @@ Cada vez que cambie `firestore.rules` hay que volver a publicarlas **antes** de 
 
 ### 2. Dominio autorizado para el login
 
-Firebase → **Authentication** → **Settings** → **Authorized domains**: agregar `ariadna-delta.vercel.app` (y el dominio propio, si lo hay).
+Firebase → **Authentication** → **Settings** → **Authorized domains**: agregar `www.redariadna.com.ar`, `redariadna.com.ar` y `ariadna-delta.vercel.app`.
 
 ### 3. Nombrar administradores
 
@@ -92,7 +92,7 @@ En Firestore crear la colección `admins` con un documento cuyo **ID sea el UID*
 
 ### 4. Aparecer en Google
 
-- Entrar a [Google Search Console](https://search.google.com/search-console), agregar la propiedad `https://ariadna-delta.vercel.app/` (verificación por etiqueta HTML o archivo) y enviar el sitemap `https://ariadna-delta.vercel.app/sitemap.xml`. El sitemap se actualiza solo con cada ficha nueva.
+- Entrar a [Google Search Console](https://search.google.com/search-console), agregar la propiedad `https://www.redariadna.com.ar/` (verificación por etiqueta HTML o archivo) y enviar el sitemap `https://ariadna-delta.vercel.app/sitemap.xml`. El sitemap se actualiza solo con cada ficha nueva.
 - Cada profesional puede, además, crear o reclamar su **Perfil de Empresa de Google** (google.com/business), poner su link de Ariadna como sitio web y pegar el link de Google Maps en su ficha. El panel "Mi espacio" lo explica paso a paso.
 
 ### 5. Datos de la versión anterior
