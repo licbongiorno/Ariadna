@@ -6,7 +6,7 @@ import {
   esc, fold, normalizeWhatsApp, formatWhatsApp, whatsappLink, safeUrl, safeEmail, initials, avatarColor,
   distanceKm, debounce, splitList, normalizeProfesional, modalidadLabel, modalidadLegacy, edadesLabel,
   formatosLabel, filterProfesionales, sortProfesionales, EXTRAS, EXTRAS_KEYS, completitud,
-  detectLocalidad, safeGoogleMaps, profilePath, nearestKm, avatarHTML, fotoUrl, canonObra, canonObras, suggestObras
+  detectLocalidad, safeGoogleMaps, profilePath, nearestKm, avatarHTML, fotoUrl, canonObra, canonObras, suggestObras, richText, plainText
 } from "./utils.js";
 import { loadLeaflet, createMap, terracottaIcon, geocode } from "./map.js";
 import { attachAutocomplete, reverse } from "./places.js";
@@ -354,7 +354,7 @@ function openFicha(id, { replace = false } = {}) {
       </div>
     </div>
 
-    ${p.sobreMi ? `<section><h3>Sobre mí</h3><p class="ficha__about">${esc(p.sobreMi)}</p></section>` : ""}
+    ${p.sobreMi ? `<section><h3>Sobre mí</h3><div class="ficha__about">${richText(p.sobreMi)}</div></section>` : ""}
 
     <div class="ficha__grid">
       ${p.terapia ? `<div class="ficha__box"><h3>Enfoque</h3><p>${esc(p.terapia)}</p></div>` : ""}
@@ -452,7 +452,7 @@ function setStructuredData(p) {
   const ld = {
     "@context": "https://schema.org", "@type": "Person", name: p.nombre, jobTitle: p.categoriaLabel,
     url: location.origin + profilePath(p),
-    knowsAbout: splitList(p.sintomas), description: p.sobreMi.slice(0, 300) || undefined,
+    knowsAbout: splitList(p.sintomas), description: plainText(p.sobreMi).slice(0, 300) || undefined,
     address: p.localidad ? { "@type": "PostalAddress", addressLocality: p.localidad, addressRegion: "Córdoba", addressCountry: "AR" } : undefined
   };
   const el = document.createElement("script");
@@ -671,7 +671,7 @@ document.addEventListener("click", (e) => {
     render(); $("#resultados").scrollIntoView({ behavior: "smooth" });
     return;
   }
-  const t = e.target.closest("[data-open],[data-save],[data-share],[data-edit],[data-delete],[data-verify],[data-toggle-activo],[data-toggle-nuevos],[data-report],[data-action],[data-new]");
+  const t = e.target.closest("[data-open],[data-save],[data-share],[data-edit],[data-delete],[data-verify],[data-toggle-activo],[data-toggle-nuevos],[data-uptodate],[data-report],[data-action],[data-new]");
   if (!t) return;
   const d = t.dataset;
   if (d.open !== undefined) {
@@ -686,6 +686,7 @@ document.addEventListener("click", (e) => {
   else if (d.verify !== undefined) updateFlag(d.verify, "verificado");
   else if (d.toggleActivo !== undefined) updateFlag(d.toggleActivo, "activo");
   else if (d.toggleNuevos !== undefined) updateFlag(d.toggleNuevos, "aceptaNuevos");
+  else if (d.uptodate !== undefined) confirmUpToDate(d.uptodate);
   else if (d.report !== undefined) { $("#report-id").value = d.report; $("#form-report").reset(); $("#report-id").value = d.report; openDialog($("#dlg-report")); }
   else if (d.new !== undefined) openForm(null);
   else if (d.action === "retry") { $("#grid").innerHTML = '<div class="card card--skeleton"></div>'; loadProfesionales(); }
@@ -706,17 +707,18 @@ $("#btn-profesional").addEventListener("click", openPanel);
 // ------------------------------------------------------------
 // Reportes
 // ------------------------------------------------------------
+/** Avisa a la administración (Telegram, si está configurado en Vercel). Nunca bloquea ni falla en voz alta. */
+function notifyAdmin(payload) {
+  try { fetch("/api/notify", { method: "POST", headers: { "Content-Type": "application/json" }, body: JSON.stringify(payload), keepalive: true }).catch(() => {}); } catch { /* sin red */ }
+}
 $("#form-report").addEventListener("submit", async (e) => {
   e.preventDefault();
   const btn = e.submitter; if (btn) btn.disabled = true;
   try {
     const { db, collection, addDoc, serverTimestamp } = await getFirestoreApi();
-    await addDoc(collection(db, "reportes"), {
-      profId: $("#report-id").value,
-      motivo: $("#report-motivo").value,
-      detalle: $("#report-detalle").value.trim().slice(0, 500),
-      createdAt: serverTimestamp()
-    });
+    const rep = { profId: $("#report-id").value, motivo: $("#report-motivo").value, detalle: $("#report-detalle").value.trim().slice(0, 500) };
+    await addDoc(collection(db, "reportes"), { ...rep, createdAt: serverTimestamp() });
+    notifyAdmin({ tipo: "reporte", id: rep.profId, motivo: rep.motivo, detalle: rep.detalle });
     closeDialog($("#dlg-report"));
     toast("Gracias. Vamos a revisar la ficha.");
   } catch (err) {
@@ -814,6 +816,8 @@ function renderPanel() {
         <div class="meter" role="meter" aria-valuemin="0" aria-valuemax="100" aria-valuenow="${c.pct}" aria-label="Ficha completa al ${c.pct}%">
           <div class="meter__bar"><span style="width:${c.pct}%"></span></div><small>Ficha completa al <b>${c.pct}%</b></small>
         </div>
+        ${staleMonths(p) >= 6 ? `<div class="stale" role="status"><p><b>¿Tus datos siguen al día?</b> Hace ${staleMonths(p)} meses que no actualizás tu ficha. Revisá teléfono, direcciones, obras sociales y valores: así las personas te contactan con información correcta.</p>
+          <div class="panel-actions"><button type="button" class="btn btn-primary btn-sm" data-uptodate="${esc(p.id)}">Sí, está todo al día</button><button type="button" class="btn btn-outline btn-sm" data-edit="${esc(p.id)}">Revisar y editar</button></div></div>` : ""}
         ${c.tips.length ? `<details class="tips"><summary>Cómo mejorarla (${c.tips.length})</summary><ul>${c.tips.map((t) => `<li>${esc(t)}</li>`).join("")}</ul></details>` : ""}
       </div>`; }).join("") : `<p class="field__hint">Todavía no publicaste tu ficha.</p>`}</div>
     ${mine.length ? `<div class="invite-box"><p><b>Invitá a tus colegas.</b> Mientras más profesionales haya en la red, más personas la usan y te encuentran.</p>
@@ -1284,6 +1288,7 @@ $("#form-profesional").addEventListener("submit", async (e) => {
       const ref = doc(collection(db, "profesionales"));
       savedId = ref.id;
       await setDoc(ref, data);
+      notifyAdmin({ tipo: "ficha", id: ref.id });
       toast("¡Tu ficha ya está publicada!", { action: { label: "Ver", run: () => openFicha(ref.id) }, timeout: 7000 });
     }
     // La foto va en su propio documento (no pesa en el listado)
@@ -1327,6 +1332,30 @@ function toDoc(p) {
     localidad: p.localidad, direcciones_array: p.direcciones.slice(0, 3), coordenadas: p.coords, sobreMi: p.sobreMi,
     activo: p.activo, verificado: p.verificado
   };
+}
+
+/** Meses desde la última actualización de la ficha. */
+function staleMonths(p) {
+  return p.updatedAt ? Math.floor((Date.now() - p.updatedAt) / (30.44 * 864e5)) : 0;
+}
+
+/** "Está todo al día": vuelve a guardar la ficha tal cual, con la fecha de hoy. */
+async function confirmUpToDate(id) {
+  const p = findProf(id); if (!p) return;
+  try {
+    const { db, doc, getDoc, setDoc, serverTimestamp } = await getFirestoreApi();
+    const ref = doc(db, "profesionales", id);
+    const current = await getDoc(ref);
+    const data = { ...toDoc(p), updatedAt: serverTimestamp() };
+    if (current.exists() && current.data().createdAt) data.createdAt = current.data().createdAt;
+    await setDoc(ref, data);
+    toast("¡Gracias! Tu ficha figura como actualizada hoy.");
+    await loadProfesionales();
+    if ($("#dlg-panel").open) renderPanel();
+  } catch (err) {
+    console.error(err);
+    toast(err.code === "permission-denied" ? "No se pudo guardar: a la ficha le faltan datos obligatorios. Editala y guardala." : "No se pudo guardar. Revisá tu conexión.", { type: "error", timeout: 6000 });
+  }
 }
 
 async function updateFlag(id, field) {

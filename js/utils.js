@@ -11,6 +11,28 @@ export function esc(value) {
     .replace(/"/g, "&quot;").replace(/'/g, "&#39;");
 }
 
+/** Texto plano: quita los ** y * de formato (para descripciones, Google y vistas previas). */
+export function plainText(value) {
+  return String(value ?? "").replace(/\*\*(.+?)\*\*/g, "$1").replace(/(^|[\s(])\*([^*\n]+)\*/g, "$1$2").replace(/^\s*[-•]\s+/gm, "");
+}
+
+/**
+ * "Sobre mí" con formato simple y seguro: **negrita**, *cursiva*, párrafos
+ * (línea en blanco) y listas (líneas que empiezan con "-" o "•"). Todo se escapa primero.
+ */
+export function richText(value) {
+  const inline = (t) => esc(t)
+    .replace(/\*\*(.+?)\*\*/g, "<strong>$1</strong>")
+    .replace(/(^|[\s(])\*([^*\n]+)\*/g, "$1<em>$2</em>");
+  return String(value ?? "").replace(/\r/g, "").trim().split(/\n\s*\n/).map((block) => {
+    const lines = block.split("\n").filter((l) => l.trim());
+    if (lines.length && lines.every((l) => /^\s*[-•]\s+/.test(l))) {
+      return `<ul>${lines.map((l) => `<li>${inline(l.replace(/^\s*[-•]\s+/, ""))}</li>`).join("")}</ul>`;
+    }
+    return `<p>${lines.map(inline).join("<br>")}</p>`;
+  }).join("");
+}
+
 /** Minúsculas sin tildes, para búsquedas. */
 export function fold(str) {
   return String(str ?? "").normalize("NFD").replace(/[̀-ͯ]/g, "").toLowerCase();

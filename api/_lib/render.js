@@ -1,7 +1,7 @@
 // Página pública de cada profesional (HTML del servidor: la ve Google y la vista previa de WhatsApp/redes).
 import {
   esc, whatsappLink, formatWhatsApp, modalidadLabel, edadesLabel, formatosLabel, splitList,
-  initials, avatarColor, EXTRAS, profilePath, avatarHTML, fotoUrl
+  initials, avatarColor, EXTRAS, profilePath, avatarHTML, fotoUrl, richText, plainText
 } from "../../js/utils.js";
 import { firebaseConfig } from "../../js/config.js";
 import { SITE } from "./firestore.js";
@@ -32,7 +32,7 @@ export function profileDescription(p) {
   const ed = edadesLabel(p.atencion); if (ed.length) parts.push(`Atiende ${ed.join(", ").toLowerCase()}.`);
   const mods = modalidadLabel(p.modalidades); if (mods.length) parts.push(mods.join(" y ") + ".");
   if (p.obras.length) parts.push(`Obras sociales: ${p.obras.slice(0, 4).join(", ")}.`);
-  const base = p.sobreMi ? p.sobreMi.replace(/\s+/g, " ").slice(0, 150) + (p.sobreMi.length > 150 ? "…" : "") + " " : "";
+  const base = p.sobreMi ? plainText(p.sobreMi).replace(/\s+/g, " ").slice(0, 150) + (p.sobreMi.length > 150 ? "…" : "") + " " : "";
   return (base + parts.join(" ") + " Contacto directo por WhatsApp en Red Ariadna, Salud Mental Paravachasca.").slice(0, 300);
 }
 
@@ -54,7 +54,7 @@ function jsonLd(p, url) {
       name: p.nombre,
       jobTitle: p.categoriaLabel,
       image: p.foto ? SITE + fotoUrl(p) : undefined,
-      description: p.sobreMi ? p.sobreMi.slice(0, 500) : undefined,
+      description: p.sobreMi ? plainText(p.sobreMi).slice(0, 500) : undefined,
       knowsAbout: splitList(p.sintomas).slice(0, 15),
       telephone: p.whatsapp ? "+" + p.whatsapp : undefined,
       email: p.email || undefined,
@@ -195,7 +195,7 @@ export function renderProfile(p, markSymbol) {
         <button type="button" class="btn btn-icon" id="perfil-share" aria-label="Compartir este perfil" title="Compartir"><svg class="i"><use href="#i-share"/></svg></button>
       </div>
 
-      ${p.sobreMi ? `<section><h2>Sobre mí</h2><p class="ficha__about">${esc(p.sobreMi)}</p></section>` : ""}
+      ${p.sobreMi ? `<section><h2>Sobre mí</h2><div class="ficha__about">${richText(p.sobreMi)}</div></section>` : ""}
 
       <div class="ficha__grid">
         ${p.terapia ? `<div class="ficha__box"><h3>Enfoque</h3><p>${esc(p.terapia)}</p></div>` : ""}

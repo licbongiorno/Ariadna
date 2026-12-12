@@ -118,3 +118,13 @@ En Firestore crear la colección `admins` con un documento cuyo **ID sea el UID*
 ---
 
 Diseño y desarrollo web: **Lic. Nicolás Bongiorno**
+
+## Avisos por Telegram (fichas nuevas y reportes)
+
+La función `api/notify.js` manda un mensaje a Telegram cada vez que alguien publica una ficha nueva o envía un reporte.
+Se activa cargando dos variables en Vercel (proyecto → Settings → Environment Variables) y volviendo a publicar:
+
+- `TELEGRAM_BOT_TOKEN`: el token que da @BotFather al crear el bot.
+- `TELEGRAM_CHAT_ID`: el número de tu chat con el bot (se ve en `https://api.telegram.org/bot<TOKEN>/getUpdates` después de mandarle un mensaje).
+
+Sin esas variables la web funciona igual y simplemente no avisa.

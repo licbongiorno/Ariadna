@@ -329,7 +329,10 @@ select, .filter select, .select-compact {
 .ficha__top h2 { font-size: 1.9rem; }
 .ficha__mat { font-size: .9rem; color: var(--text-muted); }
 .ficha h3 { font-family: 'DM Sans', sans-serif; font-size: .78rem; font-weight: 700; text-transform: uppercase; letter-spacing: .08em; color: var(--text-muted); margin-bottom: .4rem; }
-.ficha__about { white-space: pre-line; }
+.ficha__about p { margin: 0 0 .7rem; }
+.ficha__about p:last-child { margin-bottom: 0; }
+.ficha__about ul { margin: 0 0 .7rem; padding-left: 1.2rem; }
+.ficha__about strong { color: var(--text); }
 .ficha__grid { display: grid; grid-template-columns: repeat(auto-fit, minmax(200px, 1fr)); gap: .9rem; }
 .ficha__box { background: var(--surface-2); border: 1px solid var(--border); border-radius: var(--radius-sm); padding: .85rem 1rem; }
 .ficha__price { font-size: 1.1rem; font-weight: 600; color: var(--primary-strong); }
@@ -671,3 +674,6 @@ select, .filter select, .select-compact {
 /* Marcadores del mapa: crecen suavemente al pasar el cursor */
 .pin-node svg { transition: transform .25s var(--ease), filter .25s; transform-origin: 50% 100%; }
 .pin-node:hover svg { transform: scale(1.14); filter: drop-shadow(0 4px 6px rgba(71, 126, 112, .35)); }
+/* Recordatorio "¿Tus datos siguen al día?" en Mi espacio */
+.stale { margin-top: .8rem; padding: .8rem .9rem; border-radius: 12px; background: color-mix(in srgb, var(--accent) 10%, var(--surface)); border: 1px solid color-mix(in srgb, var(--accent) 30%, var(--border)); }
+.stale p { margin: 0 0 .6rem; font-size: .92rem; }
