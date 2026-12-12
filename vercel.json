@@ -2,6 +2,17 @@
   "cleanUrls": false,
   "redirects": [
     {
+      "source": "/",
+      "has": [
+        {
+          "type": "host",
+          "value": "ariadna-delta.vercel.app"
+        }
+      ],
+      "destination": "https://www.redariadna.com.ar/",
+      "permanent": true
+    },
+    {
       "source": "/:path*",
       "has": [
         {
