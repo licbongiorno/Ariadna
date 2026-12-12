@@ -53,6 +53,13 @@
     .intro__quote{margin:1.1rem 0 0;font:italic 400 1.05rem/1.3 "DM Serif Display",Georgia,serif;color:var(--muted);opacity:0;transform:translateY(6px);animation:i-rise .7s ease 1.95s forwards}
     .intro__quote em{color:var(--terra)}
     .intro__sub{display:block;margin-top:.35rem;font:400 .86rem/1.35 "DM Sans",system-ui,sans-serif;font-style:normal;color:var(--muted)}
+    .intro__link{fill:none;stroke:var(--terra);stroke-width:1.1;stroke-linecap:round;stroke-opacity:.55;stroke-dasharray:1;stroke-dashoffset:1;animation:i-draw .55s ease-out var(--d) forwards}
+    .intro__node{fill:var(--sage);opacity:0;transform:scale(0);transform-box:fill-box;transform-origin:center;animation:i-pop .45s cubic-bezier(.34,1.56,.64,1) var(--d) forwards}
+    .intro__net{transition:opacity .3s ease}
+    .intro__red{font-style:italic;color:var(--terra)}
+    @keyframes i-pop{to{opacity:1;transform:none}}
+    .intro.is-quick .intro__net{display:none}
+    .intro.is-leaving .intro__net{opacity:0}
     .intro.is-quick .intro__thread{animation-duration:.6s;animation-delay:0s}
     .intro.is-quick .intro__fill,.intro.is-quick .intro__sun,.intro.is-quick .intro__name{animation-duration:.4s;animation-delay:.35s}
     .intro.is-quick .intro__tag,.intro.is-quick .intro__glow,.intro.is-quick .intro__halo,.intro.is-quick .intro__quote{animation:none}
@@ -67,7 +74,7 @@
     @keyframes i-halo{0%{opacity:.7;transform:scale(1)}100%{opacity:0;transform:scale(2.4)}}
     @keyframes i-wipe{to{clip-path:inset(0 0 0 0)}}
     @keyframes i-rise{to{opacity:1;transform:none}}
-    @media (prefers-reduced-motion:reduce){.intro *{animation:none!important}.intro__thread{stroke-dashoffset:0}.intro__fill,.intro__name{clip-path:none}.intro__sun,.intro__tag,.intro__quote{opacity:1;transform:none}.intro__tip{display:none}}
+    @media (prefers-reduced-motion:reduce){.intro *{animation:none!important}.intro__link{stroke-dashoffset:0}.intro__node{opacity:1;transform:none}.intro__thread{stroke-dashoffset:0}.intro__fill,.intro__name{clip-path:none}.intro__sun,.intro__tag,.intro__quote{opacity:1;transform:none}.intro__tip{display:none}}
   </style>
 
   <script type="application/ld+json">
@@ -80,6 +87,7 @@
     <div class="intro__inner">
       <svg class="intro__mark" viewBox="0 0 160 92">
         <defs><linearGradient id="intro-grad" x1="0" y1="0" x2="0" y2="1"><stop offset="0" stop-color="var(--terra)" stop-opacity=".9"/><stop offset="1" stop-color="var(--terra)" stop-opacity=".12"/></linearGradient></defs>
+        <g class="intro__net"><path class="intro__link" pathLength="1" style="--d:1.55s" d="M28 55 L-12 30"/><path class="intro__link" pathLength="1" style="--d:1.62s" d="M-12 30 L14 4"/><path class="intro__link" pathLength="1" style="--d:1.69s" d="M14 4 L58 -2"/><path class="intro__link" pathLength="1" style="--d:1.76s" d="M58 -2 L86 34"/><path class="intro__link" pathLength="1" style="--d:1.83s" d="M116 21.5 L172 40"/><path class="intro__link" pathLength="1" style="--d:1.90s" d="M172 40 L156 76"/><path class="intro__link" pathLength="1" style="--d:1.97s" d="M156 76 L174 88"/><path class="intro__link" pathLength="1" style="--d:2.04s" d="M174 88 L104 100"/><path class="intro__link" pathLength="1" style="--d:2.11s" d="M104 100 L44 76"/><path class="intro__link" pathLength="1" style="--d:2.18s" d="M44 76 L-8 92"/><path class="intro__link" pathLength="1" style="--d:2.25s" d="M-8 92 L-12 30"/><path class="intro__link" pathLength="1" style="--d:2.32s" d="M14 4 L28 55"/><path class="intro__link" pathLength="1" style="--d:2.39s" d="M172 40 L174 88"/><circle class="intro__node" style="--d:1.80s" cx="-12" cy="30" r="2.8"/><circle class="intro__node" style="--d:1.88s" cx="14" cy="4" r="2.8"/><circle class="intro__node" style="--d:1.96s" cx="58" cy="-2" r="2.8"/><circle class="intro__node" style="--d:2.04s" cx="172" cy="40" r="2.8"/><circle class="intro__node" style="--d:2.12s" cx="174" cy="88" r="2.8"/><circle class="intro__node" style="--d:2.20s" cx="104" cy="100" r="2.8"/><circle class="intro__node" style="--d:2.28s" cx="-8" cy="92" r="2.8"/></g>
         <circle class="intro__halo" cx="136" cy="18" r="5"/>
         <circle class="intro__sun" cx="136" cy="18" r="5"/>
         <path class="intro__fill" d="M56 76 L60 74 C70 70 78 52 86 34 C90 25 94 15 99 15 C104 15 106 22 109 28 C111 24 113 21.5 116 21.5 C119 21.5 121 25 124 31 C131 46 140 75 156 76 Z"/>
@@ -87,8 +95,8 @@
         <circle class="intro__glow" cx="27.92" cy="55.38" r="4"/>
         <circle class="intro__tip" r="4.4"/>
       </svg>
-      <p class="intro__name">Ariadna</p>
-      <p class="intro__tag">Red de Salud Mental · Paravachasca</p>
+      <p class="intro__name"><span class="intro__red">Red</span> Ariadna</p>
+      <p class="intro__tag">Salud mental · Valle de Paravachasca</p>
       <p class="intro__quote">No te sacamos del laberinto, <em>te acercamos el hilo.</em><span class="intro__sub">El hilo es ese primer contacto con alguien que sepa acompañarte.</span></p>
     </div>
   </div>

@@ -1500,7 +1500,7 @@ function hideIntro() {
   const intro = $("#intro"); if (!intro || introRun) return;
   const reduced = matchMedia("(prefers-reduced-motion: reduce)").matches;
   // Deja terminar el dibujo del hilo, el sol y la frase
-  const min = reduced || introSkip ? 0 : intro.classList.contains("is-quick") ? 900 : 2700;
+  const min = reduced || introSkip ? 0 : intro.classList.contains("is-quick") ? 900 : 3100;
   introRun = () => {
     if (intro.dataset.leaving) return;
     intro.dataset.leaving = "1";
