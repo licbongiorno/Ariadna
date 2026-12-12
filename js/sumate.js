@@ -16,7 +16,7 @@ function toast(msg) {
 const invitedBy = clean(params.get("invita"));
 if (invitedBy) {
   const el = $("#invite");
-  el.textContent = `${invitedBy} te invita a sumarte a Ariadna`;
+  el.textContent = `${invitedBy} te invita a sumarte a Red Ariadna`;
   el.hidden = false;
 }
 const nombreInput = $("#kit-nombre");
@@ -32,7 +32,7 @@ function mensajes() {
   const n = clean(nombreInput.value), link = inviteLink();
   return {
     colegas:
-`¡Hola! ${n ? `Soy ${n}. ` : ""}Te cuento de *Ariadna*, la red de salud mental del Valle de Paravachasca: un directorio gratuito donde las personas encuentran profesionales y les escriben directo por WhatsApp.
+`¡Hola! ${n ? `Soy ${n}. ` : ""}Te cuento de *Red Ariadna*, la red de salud mental del Valle de Paravachasca: un directorio gratuito donde las personas encuentran profesionales y les escriben directo por WhatsApp.
 
 ✅ Gratis y sin comisiones
 ✅ Tu perfil aparece en Google
@@ -43,7 +43,7 @@ Armás tu ficha en 5 minutos con tu cuenta de Google 👉 ${link}`,
     inst:
 `Estimados/as:
 
-${n ? `Mi nombre es ${n} y les escribo` : "Les escribimos"} para presentarles Ariadna – Red de Salud Mental Paravachasca (${SITE}), un directorio comunitario y gratuito de profesionales de salud mental del Valle de Paravachasca (Alta Gracia y alrededores).
+${n ? `Mi nombre es ${n} y les escribo` : "Les escribimos"} para presentarles Red Ariadna – Salud Mental Paravachasca (${SITE}), un directorio comunitario y gratuito de profesionales de salud mental del Valle de Paravachasca (Alta Gracia y alrededores).
 
 Ariadna permite que cualquier persona encuentre psicólogos/as, psiquiatras, acompañantes terapéuticos/as, psicopedagogos/as, terapistas ocupacionales, arteterapeutas, DAI y otras disciplinas afines por zona, temática, modalidad y obra social, y que les contacte directamente por WhatsApp. No cobra comisiones ni intermedia turnos.
 
@@ -54,7 +54,7 @@ Saludos cordiales.`,
     pub:
 `¿Buscás psicólogo/a, psiquiatra, acompañante terapéutico/a o psicopedagogo/a en el Valle de Paravachasca? 🌿
 
-En *Ariadna* encontrás profesionales de salud mental de Alta Gracia y alrededores (también online), con sus enfoques, obras sociales y valores, y les escribís directo por WhatsApp. Gratis y sin registrarte.
+En *Red Ariadna* encontrás profesionales de salud mental de Alta Gracia y alrededores (también online), con sus enfoques, obras sociales y valores, y les escribís directo por WhatsApp. Gratis y sin registrarte.
 
 👉 ${SITE}
 
@@ -74,7 +74,7 @@ function updateLinks() {
   $("#wa-colegas").href = wa($("#msg-colegas").value);
   $("#wa-inst").href = wa($("#msg-inst").value);
   $("#wa-pub").href = wa($("#msg-pub").value);
-  $("#mail-inst").href = `mailto:?subject=${encodeURIComponent("Ariadna – Red de Salud Mental Paravachasca")}&body=${encodeURIComponent($("#msg-inst").value)}`;
+  $("#mail-inst").href = `mailto:?subject=${encodeURIComponent("Red Ariadna – Salud Mental Paravachasca")}&body=${encodeURIComponent($("#msg-inst").value)}`;
 }
 let t;
 nombreInput.addEventListener("input", () => {
@@ -119,8 +119,8 @@ async function flyer(kind, W, H, target) {
   // Marca
   drawMark(ctx, ox + 90 * u, 90 * u, 190 * u);
   ctx.textBaseline = "alphabetic"; ctx.textAlign = "left";
-  ctx.fillStyle = C.sage; ctx.font = font(400, 62, "DM Serif Display"); ctx.fillText("Ariadna", ox + 305 * u, 165 * u);
-  ctx.fillStyle = C.muted; ctx.font = font(600, 21); ctx.fillText("RED DE SALUD MENTAL · PARAVACHASCA", ox + 307 * u, 203 * u);
+  ctx.fillStyle = C.sage; ctx.font = font(400, 62, "DM Serif Display"); ctx.fillText("Red Ariadna", ox + 305 * u, 165 * u);
+  ctx.fillStyle = C.muted; ctx.font = font(600, 21); ctx.fillText("SALUD MENTAL · VALLE DE PARAVACHASCA", ox + 307 * u, 203 * u);
 
   const isSumate = kind === "sumate";
   const left = ox + 90 * u, maxW = 900 * u;

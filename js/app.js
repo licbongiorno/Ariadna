@@ -96,7 +96,7 @@ $$("dialog").forEach((dlg) => {
     const i = dialogStack.lastIndexOf(dlg.id);
     if (i !== -1) dialogStack.splice(i, 1);
     if (history.state?.dlg === dlg.id) { skipPop++; history.back(); }
-    if (dlg.id === "dlg-ficha") document.title = "Ariadna · Red de Salud Mental Paravachasca";
+    if (dlg.id === "dlg-ficha") document.title = "Red Ariadna · Salud Mental Paravachasca";
   });
   // Cerrar tocando fuera del cuadro
   dlg.addEventListener("click", (e) => { if (e.target === dlg) closeDialog(dlg); });
@@ -401,7 +401,7 @@ function openFicha(id, { replace = false } = {}) {
     </div>
   </div>`;
 
-  document.title = `${p.nombre} · ${p.categoriaLabel} · Ariadna`;
+  document.title = `${p.nombre} · ${p.categoriaLabel} · Red Ariadna`;
   setStructuredData(p);
   fichaMap(p);
   if (!canEdit) bump(p.id, "vistas");
@@ -1457,7 +1457,7 @@ const isStandalone = () => matchMedia("(display-mode: standalone)").matches || n
 const isIOS = /iphone|ipad|ipod/i.test(navigator.userAgent) || (navigator.platform === "MacIntel" && navigator.maxTouchPoints > 1);
 
 window.addEventListener("beforeinstallprompt", (e) => { e.preventDefault(); deferredInstall = e; $("#btn-install").hidden = false; });
-window.addEventListener("appinstalled", () => { $("#btn-install").hidden = true; deferredInstall = null; toast("¡Ariadna quedó instalada!"); });
+window.addEventListener("appinstalled", () => { $("#btn-install").hidden = true; deferredInstall = null; toast("¡Red Ariadna quedó instalada!"); });
 if (isIOS && !isStandalone()) $("#btn-install").hidden = false;
 $("#btn-install").addEventListener("click", async () => {
   if (deferredInstall) {
@@ -1471,7 +1471,7 @@ let updateRequested = false;
 function registerSW() {
   if (!("serviceWorker" in navigator) || location.protocol === "file:") return;
   navigator.serviceWorker.register("sw.js").then((reg) => {
-    const ask = (w) => toast("Hay una versión nueva de Ariadna.", { action: { label: "Actualizar", run: () => { updateRequested = true; w.postMessage("skip-waiting"); } }, timeout: 0 });
+    const ask = (w) => toast("Hay una versión nueva de Red Ariadna.", { action: { label: "Actualizar", run: () => { updateRequested = true; w.postMessage("skip-waiting"); } }, timeout: 0 });
     if (reg.waiting && navigator.serviceWorker.controller) ask(reg.waiting);
     reg.addEventListener("updatefound", () => {
       const w = reg.installing;
@@ -1486,48 +1486,61 @@ function registerSW() {
 window.addEventListener("online", () => { $("#offline-note").hidden = true; loadProfesionales(); });
 window.addEventListener("offline", () => { $("#offline-note").hidden = false; });
 
+// Hilo bajo los títulos de sección: se dibuja una sola vez al entrar en pantalla
+(() => {
+  const titles = document.querySelectorAll(".section-title");
+  if (!titles.length || !("IntersectionObserver" in window)) return;
+  const io = new IntersectionObserver((entries) => entries.forEach((e) => {
+    if (e.isIntersecting) { e.target.classList.add("is-in"); io.unobserve(e.target); }
+  }), { threshold: .6 });
+  titles.forEach((t) => { t.classList.add("thread-title"); io.observe(t); });
+})();
+
 // ------------------------------------------------------------
-// Animación de inicio
+// Animación de inicio (Red Ariadna): ver el bloque #intro en index.html
 // ------------------------------------------------------------
 const introStart = performance.now();
-let introSkip = false;
-let introTimer = 0, introRun = null;
-$("#intro")?.addEventListener("pointerdown", () => { // tocar saltea la intro
-  introSkip = true;
-  if (introRun) { clearTimeout(introTimer); introRun(); } else hideIntro();
-});
+let introSkip = false, introTimer = 0, introRun = null;
+function skipIntro() { introSkip = true; if (introRun) { clearTimeout(introTimer); introRun(); } else hideIntro(); }
+{
+  const intro = $("#intro");
+  if (intro) {
+    intro.addEventListener("pointerdown", skipIntro);              // tocar en cualquier lado saltea
+    intro.querySelector(".intro__skip")?.addEventListener("click", skipIntro);
+    addEventListener("keydown", (e) => { if ($("#intro") && (e.key === "Escape" || e.key === "Enter" || e.key === " ")) skipIntro(); });
+    addEventListener("wheel", () => $("#intro") && skipIntro(), { passive: true, once: true });
+  }
+}
 function hideIntro() {
   const intro = $("#intro"); if (!intro || introRun) return;
   const reduced = matchMedia("(prefers-reduced-motion: reduce)").matches;
-  // Deja terminar el dibujo del hilo, el sol y la frase
-  const min = reduced || introSkip ? 0 : intro.classList.contains("is-quick") ? 900 : 3100;
+  const min = introSkip ? 0 : +intro.dataset.total || 0;
   introRun = () => {
     if (intro.dataset.leaving) return;
     intro.dataset.leaving = "1";
-    const from = intro.querySelector(".intro__mark");
+    document.documentElement.classList.add("intro-reveal");
+    const scene = intro.querySelector(".intro__scene");
+    const logo = intro.querySelector(".intro__logo rect");
     const target = document.querySelector(".site-header .brand__mark");
-    const r1 = from?.getBoundingClientRect(), r2 = target?.getBoundingClientRect();
-    const canFly = !reduced && r1 && r2 && r2.width > 0 && r2.bottom > 0;
-    if (!canFly) {
-      intro.classList.add("is-done");
-      setTimeout(() => intro.remove(), 500);
-      return;
-    }
-    // FLIP: el logo de la intro viaja hasta el del encabezado
+    const r1 = logo?.getBoundingClientRect(), r2 = target?.getBoundingClientRect(), rs = scene?.getBoundingClientRect();
+    const canFly = !reduced && r1 && r2 && rs && r1.width > 0 && r2.width > 0 && r2.bottom > 0;
+    const finish = () => { if (target) target.style.visibility = ""; intro.remove(); document.documentElement.classList.remove("intro-on"); };
+    if (!canFly) { intro.classList.add("is-done"); setTimeout(finish, 550); return; }
+    // FLIP: la escena entera se mueve y escala para que el isotipo caiga justo sobre el del encabezado
     target.style.visibility = "hidden";
     intro.classList.add("is-leaving");
-    const dx = r2.left - r1.left, dy = r2.top - r1.top, k = r2.width / r1.width;
-    const anim = from.animate(
-      [{ transform: "none" }, { transform: `translate(${dx}px, ${dy}px) scale(${k})` }],
-      { duration: 750, easing: "cubic-bezier(.65,0,.35,1)", fill: "forwards" }
+    const k = r2.width / r1.width;
+    const tx = r2.left - rs.left - k * (r1.left - rs.left), ty = r2.top - rs.top - k * (r1.top - rs.top);
+    const anim = scene.animate(
+      [{ transform: "none" }, { transform: `translate(${tx}px, ${ty}px) scale(${k})` }],
+      { duration: 900, easing: "cubic-bezier(.65,0,.25,1)", fill: "forwards" }
     );
-    const done = () => { target.style.visibility = ""; intro.remove(); };
-    anim.onfinish = done;
-    setTimeout(() => { if (intro.isConnected) done(); }, 1200);
+    anim.onfinish = finish;
+    setTimeout(() => { if (intro.isConnected) finish(); }, 1400);
   };
   introTimer = setTimeout(introRun, Math.max(0, min - (performance.now() - introStart)));
 }
-setTimeout(hideIntro, 4200); // nunca bloquea más de ~4 s
+setTimeout(hideIntro, 7500); // nunca retiene más de ~7,5 s aunque la carga demore
 
 // ------------------------------------------------------------
 // Inicio

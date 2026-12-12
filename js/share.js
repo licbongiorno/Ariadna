@@ -71,9 +71,9 @@ export async function cardCanvas(p) {
   ctx.fillStyle = rg; ctx.fillRect(0, 0, W, H);
   drawMark(ctx, 90, 90, 200);
   ctx.fillStyle = C.sage; ctx.font = '400 64px "DM Serif Display", Georgia, serif'; ctx.textBaseline = "alphabetic";
-  ctx.fillText("Ariadna", 320, 170);
+  ctx.fillText("Red Ariadna", 320, 170);
   ctx.fillStyle = C.muted; ctx.font = '600 22px "DM Sans", system-ui, sans-serif';
-  ctx.fillText("RED DE SALUD MENTAL · PARAVACHASCA", 322, 210);
+  ctx.fillText("SALUD MENTAL · VALLE DE PARAVACHASCA", 322, 210);
 
   ctx.textAlign = "center";
   ctx.fillStyle = C.terra; ctx.font = '600 34px "DM Sans", system-ui, sans-serif';
@@ -123,8 +123,8 @@ const slug = (p) => profilePath(p).split("/").pop().replace(/-[A-Za-z0-9]+$/, ""
 export function renderShare(box, p, { isOwner = false, toast = () => {} } = {}) {
   const url = profileUrl(p);
   const text = isOwner
-    ? `Podés ver mi perfil y escribirme por WhatsApp en Ariadna, la Red de Salud Mental de Paravachasca:`
-    : `${p.nombre} (${p.categoriaLabel}) en Ariadna, Red de Salud Mental Paravachasca:`;
+    ? `Podés ver mi perfil y escribirme por WhatsApp en Red Ariadna, la red de salud mental de Paravachasca:`
+    : `${p.nombre} (${p.categoriaLabel}) en Red Ariadna, Salud Mental Paravachasca:`;
   const enc = encodeURIComponent, tu = enc(url), tt = enc(text);
   const nets = [
     ["whatsapp", "WhatsApp", `https://wa.me/?text=${enc(text + " " + url)}`],
@@ -132,7 +132,7 @@ export function renderShare(box, p, { isOwner = false, toast = () => {} } = {}) 
     ["x", "X", `https://x.com/intent/post?text=${tt}&url=${tu}`],
     ["telegram", "Telegram", `https://t.me/share/url?url=${tu}&text=${tt}`],
     ["linkedin", "LinkedIn", `https://www.linkedin.com/sharing/share-offsite/?url=${tu}`],
-    ["mail", "Email", `mailto:?subject=${enc(p.nombre + " · Ariadna")}&body=${enc(text + "\n\n" + url)}`]
+    ["mail", "Email", `mailto:?subject=${enc(p.nombre + " · Red Ariadna")}&body=${enc(text + "\n\n" + url)}`]
   ];
   box.innerHTML = `
     <p class="share__who"><strong>${esc(p.nombre)}</strong><br><small>${esc(p.categoriaLabel)}${p.localidades.length ? " · " + esc(p.localidades.join(" · ")) : ""}</small></p>
@@ -162,7 +162,7 @@ export function renderShare(box, p, { isOwner = false, toast = () => {} } = {}) 
       try { await navigator.clipboard.writeText(url); toast("Link copiado"); }
       catch { const i = $q(box, "#share-url"); i.select(); document.execCommand?.("copy"); toast("Link copiado"); }
     } else if (e.target.closest("[data-share-native]")) {
-      try { await navigator.share({ title: `${p.nombre} · Ariadna`, text, url }); } catch { /* cancelado */ }
+      try { await navigator.share({ title: `${p.nombre} · Red Ariadna`, text, url }); } catch { /* cancelado */ }
     } else if (e.target.closest("[data-dl-qr]")) {
       download(await qrCanvas(p), `qr-ariadna-${slug(p)}.png`);
     } else if (e.target.closest("[data-dl-card]")) {

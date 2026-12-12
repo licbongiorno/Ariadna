@@ -10,7 +10,7 @@ import { DESTACADOS } from "../../js/config.js";
 import { SITE } from "./firestore.js";
 
 function cardHTML(p) {
-  const wa = whatsappLink(p.whatsapp, { nombreProf: p.nombre, mensaje: "Te encontré en Ariadna (Red de Salud Mental Paravachasca). Quería consultar por un turno." });
+  const wa = whatsappLink(p.whatsapp, { nombreProf: p.nombre, mensaje: "Te encontré en Red Ariadna (Salud Mental Paravachasca). Quería consultar por un turno." });
   const mods = modalidadLabel(p.modalidades), edades = edadesLabel(p.atencion);
   const meta = [p.localidades.join(" · "), mods.join(" · ")].filter(Boolean).join(" — ");
   return `<li class="lst-card">
@@ -77,7 +77,7 @@ export function renderListado(profs, prof, zona, markSymbol) {
   ].filter(Boolean);
 
   return head({
-    title: `${titulo} | Ariadna`, desc, url, image: `${SITE}/icons/og-image.png`, noindex: !n, type: "website",
+    title: `${titulo} | Red Ariadna`, desc, url, image: `${SITE}/icons/og-image.png`, noindex: !n, type: "website",
     extra: `<script type="application/ld+json">${JSON.stringify(ld).replace(/</g, "\\u003c")}</script>`
   }) + `
 <body class="perfil-page">

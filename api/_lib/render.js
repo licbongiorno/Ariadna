@@ -33,7 +33,7 @@ export function profileDescription(p) {
   const mods = modalidadLabel(p.modalidades); if (mods.length) parts.push(mods.join(" y ") + ".");
   if (p.obras.length) parts.push(`Obras sociales: ${p.obras.slice(0, 4).join(", ")}.`);
   const base = p.sobreMi ? p.sobreMi.replace(/\s+/g, " ").slice(0, 150) + (p.sobreMi.length > 150 ? "…" : "") + " " : "";
-  return (base + parts.join(" ") + " Contacto directo por WhatsApp en Ariadna, Red de Salud Mental Paravachasca.").slice(0, 300);
+  return (base + parts.join(" ") + " Contacto directo por WhatsApp en Red Ariadna, Salud Mental Paravachasca.").slice(0, 300);
 }
 
 function jsonLd(p, url) {
@@ -61,7 +61,7 @@ function jsonLd(p, url) {
       workLocation: places.length ? places : undefined,
       areaServed: p.localidades.length ? p.localidades.map((l) => ({ "@type": "City", name: l })) : { "@type": "Place", name: "Valle de Paravachasca, Córdoba" },
       sameAs: sameAs.length ? sameAs : undefined,
-      memberOf: { "@type": "Organization", name: "Ariadna · Red de Salud Mental Paravachasca", url: SITE }
+      memberOf: { "@type": "Organization", name: "Red Ariadna · Salud Mental Paravachasca", url: SITE }
     }
   };
 }
@@ -97,7 +97,7 @@ export const head = ({ title, desc, url, image, noindex, extra = "", type = "pro
   <meta name="theme-color" content="#f5f3ee" media="(prefers-color-scheme: light)">
   <meta name="theme-color" content="#14211f" media="(prefers-color-scheme: dark)">
   <meta property="og:type" content="${type}">
-  <meta property="og:site_name" content="Ariadna · Red de Salud Mental Paravachasca">
+  <meta property="og:site_name" content="Red Ariadna · Salud Mental Paravachasca">
   <meta property="og:locale" content="es_AR">
   <meta property="og:title" content="${esc(title)}">
   <meta property="og:description" content="${esc(desc)}">
@@ -124,8 +124,8 @@ export const header = () => `
   </div>
   <header class="site-header">
     <div class="site-header__inner">
-      <a href="/" class="brand" aria-label="Ariadna, ir al buscador">${MARK}
-        <span class="brand__text"><span class="brand__name">Ariadna</span><span class="brand__tag">Red de Salud Mental · Paravachasca</span></span>
+      <a href="/" class="brand" aria-label="Red Ariadna, ir al buscador">${MARK}
+        <span class="brand__text"><span class="brand__name"><span class="brand__red">Red</span> Ariadna</span><span class="brand__tag">Salud mental · Valle de Paravachasca</span></span>
       </a>
       <a href="/" class="btn btn-outline perfil__back">Ver más profesionales</a>
     </div>
@@ -134,7 +134,7 @@ export const header = () => `
 export const footer = () => `
   <footer class="site-footer">
     <div class="site-footer__inner">
-      <div class="site-footer__brand">${MARK}<p><strong>Ariadna</strong> · Red de Salud Mental Paravachasca</p></div>
+      <div class="site-footer__brand">${MARK}<p><strong>Red Ariadna</strong> · Salud mental · Valle de Paravachasca</p></div>
       <p class="site-footer__legal">Ariadna es un directorio comunitario y gratuito: no brinda atención, no intermedia turnos ni cobra comisiones. Cada profesional es responsable de la información que publica.</p>
       <nav class="site-footer__links" aria-label="Información">
         <a href="/">Buscar profesionales</a>
@@ -159,7 +159,7 @@ export function renderProfile(p, markSymbol) {
   const url = SITE + profilePath(p);
   const title = profileTitle(p);
   const desc = profileDescription(p);
-  const wa = whatsappLink(p.whatsapp, { nombreProf: p.nombre, mensaje: "Te escribo desde tu perfil en Ariadna (Red de Salud Mental Paravachasca). Quería consultar por un turno." });
+  const wa = whatsappLink(p.whatsapp, { nombreProf: p.nombre, mensaje: "Te escribo desde tu perfil en Red Ariadna (Salud Mental Paravachasca). Quería consultar por un turno." });
   const mods = modalidadLabel(p.modalidades), edades = edadesLabel(p.atencion), formatos = formatosLabel(p.terapias);
   const links = [
     p.instagram && ["Instagram", p.instagram], p.web && ["Sitio web", p.web], p.linkedin && ["LinkedIn", p.linkedin],
@@ -169,7 +169,7 @@ export function renderProfile(p, markSymbol) {
   const upd = p.updatedAt ? new Date(p.updatedAt).toLocaleDateString("es-AR", { month: "long", year: "numeric", timeZone: "America/Argentina/Cordoba" }) : "";
   const cfg = { k: firebaseConfig.apiKey, p: firebaseConfig.projectId, id: p.id };
 
-  return head({ title: `${title} | Ariadna`, desc, url, image: `${SITE}/og/${p.id}.png?v=${p.updatedAt || 0}`,
+  return head({ title: `${title} | Red Ariadna`, desc, url, image: `${SITE}/og/${p.id}.png?v=${p.updatedAt || 0}`,
     extra: `<script type="application/ld+json">${JSON.stringify(jsonLd(p, url)).replace(/</g, "\\u003c")}</script>` }) + `
 <body class="perfil-page">
   ${sprite(markSymbol)}
@@ -231,7 +231,7 @@ export function renderProfile(p, markSymbol) {
     var url=${JSON.stringify(url)}, title=${JSON.stringify(title)};
     var b=document.getElementById("perfil-share");
     b&&b.addEventListener("click",function(){
-      if(navigator.share){navigator.share({title:title,text:title+" · Ariadna",url:url}).catch(function(){});}
+      if(navigator.share){navigator.share({title:title,text:title+" · Red Ariadna",url:url}).catch(function(){});}
       else if(navigator.clipboard){navigator.clipboard.writeText(url).then(function(){b.classList.add("is-on");b.title="¡Link copiado!";});}
       else{prompt("Copiá el link:",url);}
     });
@@ -249,7 +249,7 @@ export function renderProfile(p, markSymbol) {
 }
 
 export function renderNotFound(markSymbol, { paused = false, page = false } = {}) {
-  if (page) return head({ title: "Página no encontrada · Ariadna", desc: "Esta página no existe.", url: SITE, image: `${SITE}/icons/og-image.png`, noindex: true }) + `
+  if (page) return head({ title: "Página no encontrada · Red Ariadna", desc: "Esta página no existe.", url: SITE, image: `${SITE}/icons/og-image.png`, noindex: true }) + `
 <body class="perfil-page">
   ${sprite(markSymbol)}
   ${header()}
@@ -261,7 +261,7 @@ export function renderNotFound(markSymbol, { paused = false, page = false } = {}
   ${footer()}
 </body>
 </html>`;
-  return head({ title: "Perfil no disponible · Ariadna", desc: "Este perfil no está disponible.", url: SITE, image: `${SITE}/icons/og-image.png`, noindex: true }) + `
+  return head({ title: "Perfil no disponible · Red Ariadna", desc: "Este perfil no está disponible.", url: SITE, image: `${SITE}/icons/og-image.png`, noindex: true }) + `
 <body class="perfil-page">
   ${sprite(markSymbol)}
   ${header()}

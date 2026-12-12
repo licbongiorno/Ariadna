@@ -4,16 +4,16 @@
   <meta charset="UTF-8">
   <meta name="google-site-verification" content="N97TKNZ8G7J_BsIUTDLkNrQrRglSn8sE67_heHH0I4k">
   <meta name="viewport" content="width=device-width, initial-scale=1, viewport-fit=cover">
-  <title>Ariadna · Red de Salud Mental Paravachasca</title>
+  <title>Red Ariadna · Salud Mental Paravachasca</title>
   <meta name="description" content="Encontrá psicólogos/as, psiquiatras, acompañantes terapéuticos, terapistas ocupacionales, arteterapeutas, DAI y profesionales de salud mental en el Valle de Paravachasca (Alta Gracia, Anisacate, La Bolsa, Los Aromos y más). Contacto directo por WhatsApp.">
   <meta name="theme-color" content="#f5f3ee" media="(prefers-color-scheme: light)">
   <meta name="theme-color" content="#14211f" media="(prefers-color-scheme: dark)">
   <link rel="canonical" href="https://ariadna-delta.vercel.app/">
 
   <meta property="og:type" content="website">
-  <meta property="og:site_name" content="Ariadna">
+  <meta property="og:site_name" content="Red Ariadna">
   <meta property="og:locale" content="es_AR">
-  <meta property="og:title" content="Ariadna · Red de Salud Mental Paravachasca">
+  <meta property="og:title" content="Red Ariadna · Salud Mental Paravachasca">
   <meta property="og:description" content="No te sacamos del laberinto, te acercamos el hilo: el primer contacto con alguien que sepa acompañarte. Profesionales de salud mental del Valle de Paravachasca.">
   <meta property="og:image" content="https://ariadna-delta.vercel.app/icons/og-image.png">
   <meta property="og:image:width" content="1200">
@@ -28,7 +28,7 @@
   <link rel="apple-touch-icon" href="icons/apple-touch-icon.png">
   <meta name="apple-mobile-web-app-capable" content="yes">
   <meta name="mobile-web-app-capable" content="yes">
-  <meta name="apple-mobile-web-app-title" content="Ariadna">
+  <meta name="apple-mobile-web-app-title" content="Red Ariadna">
   <meta name="apple-mobile-web-app-status-bar-style" content="default">
 
   <link rel="preconnect" href="https://fonts.googleapis.com">
@@ -37,77 +37,169 @@
   <link href="https://fonts.googleapis.com/css2?family=DM+Serif+Display:ital@0;1&family=DM+Sans:opsz,wght@9..40,400;9..40,500;9..40,600;9..40,700&display=swap" rel="stylesheet">
   <link rel="stylesheet" href="css/styles.css">
   <style>
-    /* Animación de inicio: el hilo sale del centro del laberinto, se desenrolla y dibuja las sierras */
-    .intro{--bg:#f5f3ee;--terra:#c07d5e;--sage:#3b7d69;--muted:#4f6762;position:fixed;inset:0;z-index:9999;display:grid;place-items:center;background:var(--bg);transition:background-color .55s ease,opacity .45s ease,visibility .45s}
-    @media (prefers-color-scheme:dark){.intro{--bg:#14211f;--terra:#d8916f;--sage:#6cc3a6;--muted:#a8bbb6}}
-    .intro__inner{display:grid;justify-items:center;text-align:center;padding:1rem}
-    .intro__mark{width:min(64vw,280px);height:auto;overflow:visible;transform-origin:0 0;will-change:transform}
-    .intro__thread{fill:none;stroke:var(--terra);stroke-width:5.5;stroke-linecap:round;stroke-linejoin:round;stroke-dasharray:1;stroke-dashoffset:1;animation:i-draw 1.5s cubic-bezier(.55,.05,.3,1) .15s forwards}
-    .intro__tip{fill:var(--terra);opacity:0}
-    .intro__glow{fill:var(--terra);opacity:0;transform-box:fill-box;transform-origin:center;animation:i-glow .9s ease-out .15s}
-    .intro__fill{fill:url(#intro-grad);clip-path:inset(100% 0 0 0);animation:i-fill .8s cubic-bezier(.22,1,.36,1) 1.2s forwards}
-    .intro__sun{fill:var(--sage);opacity:0;transform:translateY(16px);transform-box:fill-box;animation:i-sun .9s cubic-bezier(.22,1,.36,1) 1.45s forwards}
-    .intro__halo{fill:none;stroke:var(--sage);stroke-width:1.2;opacity:0;transform-box:fill-box;transform-origin:center;animation:i-halo 1.3s ease-out 1.9s}
-    .intro__name{margin:.9rem 0 0;font:400 clamp(2.6rem,9vw,3.6rem)/1 "DM Serif Display",Georgia,serif;color:var(--sage);clip-path:inset(0 100% 0 0);animation:i-wipe .8s cubic-bezier(.65,0,.35,1) 1.3s forwards}
-    .intro__tag{margin:.55rem 0 0;font:600 .72rem/1.2 "DM Sans",system-ui,sans-serif;letter-spacing:.18em;text-transform:uppercase;color:var(--muted);opacity:0;transform:translateY(6px);animation:i-rise .6s ease 1.7s forwards}
-    .intro__quote{margin:1.1rem 0 0;font:italic 400 1.05rem/1.3 "DM Serif Display",Georgia,serif;color:var(--muted);opacity:0;transform:translateY(6px);animation:i-rise .7s ease 1.95s forwards}
-    .intro__quote em{color:var(--terra)}
-    .intro__sub{display:block;margin-top:.35rem;font:400 .86rem/1.35 "DM Sans",system-ui,sans-serif;font-style:normal;color:var(--muted)}
-    .intro__link{fill:none;stroke:var(--terra);stroke-width:1.1;stroke-linecap:round;stroke-opacity:.55;stroke-dasharray:1;stroke-dashoffset:1;animation:i-draw .55s ease-out var(--d) forwards}
-    .intro__node{fill:var(--sage);opacity:0;transform:scale(0);transform-box:fill-box;transform-origin:center;animation:i-pop .45s cubic-bezier(.34,1.56,.64,1) var(--d) forwards}
-    .intro__net{transition:opacity .3s ease}
-    .intro__red{font-style:italic;color:var(--terra)}
-    @keyframes i-pop{to{opacity:1;transform:none}}
-    .intro.is-quick .intro__net{display:none}
-    .intro.is-leaving .intro__net{opacity:0}
-    .intro.is-quick .intro__thread{animation-duration:.6s;animation-delay:0s}
-    .intro.is-quick .intro__fill,.intro.is-quick .intro__sun,.intro.is-quick .intro__name{animation-duration:.4s;animation-delay:.35s}
-    .intro.is-quick .intro__tag,.intro.is-quick .intro__glow,.intro.is-quick .intro__halo,.intro.is-quick .intro__quote{animation:none}
-    .intro.is-quick .intro__tag{opacity:1;transform:none}
-    .intro.is-leaving{background-color:transparent;pointer-events:none}
-    .intro.is-leaving .intro__name,.intro.is-leaving .intro__tag,.intro.is-leaving .intro__quote{opacity:0!important;transition:opacity .25s ease}
+    /* ===== Red Ariadna · intro: un hilo → un camino → un encuentro → muchas conexiones → una red ===== */
+    .intro{--i-bg:#f6f1eb;--i-terra:#c47f5d;--i-sage:#a3b18a;--i-deep:#477e70;--i-hill:#7f9a7c;--i-sand:#ece2d3;--i-ink:#2b3a36;--i-muted:#7d7a74;--k:1;
+      position:fixed;inset:0;z-index:9999;display:grid;place-items:center;overflow:hidden;
+      background:radial-gradient(120% 80% at 30% 20%,#fbf7f1 0%,var(--i-bg) 55%,#f1e9df 100%);transition:opacity .6s ease,visibility .6s}
+    @media (prefers-color-scheme:dark){.intro{--i-bg:#15211f;--i-terra:#d8916f;--i-sage:#6f8a6c;--i-deep:#7cc4a9;--i-hill:#2f4a40;--i-sand:#1e2d29;--i-ink:#eef2ef;--i-muted:#a5b3ae;
+      background:radial-gradient(120% 80% at 30% 20%,#1d2b28 0%,var(--i-bg) 60%,#111a18 100%)}}
+    .intro *{animation-fill-mode:both!important}
+    .intro__land{position:absolute;left:0;right:0;bottom:0;width:100%;height:52vh;pointer-events:none}
+    .intro__inner{position:relative;display:grid;justify-items:center;text-align:center;padding:1rem;width:100%;margin-top:-6vh}
+    .intro__scene{width:min(98vw,1180px,138vh);height:auto;overflow:visible;transform-origin:0 0;will-change:transform}
+    /* 1 · El origen */
+    .i-seed{fill:var(--i-terra);transform-box:fill-box;transform-origin:center;animation:i-seed calc(.8s*var(--k)) cubic-bezier(.3,0,.2,1) calc(.1s*var(--k))}
+    .i-rings circle{fill:none;stroke:var(--i-terra);stroke-width:.35;stroke-opacity:.16}
+    .i-rings{opacity:0;animation:i-fade calc(1.2s*var(--k)) ease calc(.25s*var(--k))}
+    .i-ripple{fill:none;stroke:var(--i-terra);stroke-width:.5;transform-box:fill-box;transform-origin:center;animation:i-ripple calc(1.8s*var(--k)) cubic-bezier(.2,.6,.3,1) calc(.3s*var(--k))}
+    .i-ripple--2{animation-delay:calc(.8s*var(--k))}
+    .intro__spiral{fill:none;stroke:var(--i-terra);stroke-width:3.4;stroke-linecap:round;stroke-linejoin:round;stroke-dasharray:1;stroke-dashoffset:1;animation:i-draw calc(1.2s*var(--k)) cubic-bezier(.45,.05,.4,1) calc(.45s*var(--k))}
+    .intro__tip{fill:var(--i-terra);opacity:0;filter:drop-shadow(0 0 2.5px var(--i-terra))}
+    /* 2/3 · El territorio */
+    .i-hill{opacity:0;transform:translateY(46px);animation:i-hill calc(1.6s*var(--k)) cubic-bezier(.22,1,.36,1) calc(var(--d)*1s*var(--k))}
+    .intro__trail{fill:none;stroke:var(--i-terra);stroke-width:1.5;stroke-linecap:round;stroke-linejoin:round;stroke-dasharray:1;stroke-dashoffset:1;animation:i-draw calc(2.7s*var(--k)) linear calc(1.6s*var(--k))}
+    .i-mtfill{fill:url(#i-mt);opacity:0;animation:i-fade calc(1.3s*var(--k)) ease calc(2.3s*var(--k))}
+    .i-sun{fill:var(--i-terra);fill-opacity:.3;opacity:0;transform:translateY(6px);transform-box:fill-box;animation:i-in calc(1.4s*var(--k)) cubic-bezier(.22,1,.36,1) calc(2.55s*var(--k))}
+    .i-sunglow{opacity:0;animation:i-fade calc(1.6s*var(--k)) ease calc(2.6s*var(--k))}
+    /* 4/5 · Encuentros y red */
+    .i-node__dot{fill:var(--c);opacity:0;transform:scale(.3);transform-box:fill-box;transform-origin:center;animation:i-node calc(.8s*var(--k)) cubic-bezier(.22,1,.36,1) calc(var(--d)*1s*var(--k))}
+    .i-node__core{fill:var(--i-bg);fill-opacity:.55;opacity:0;animation:i-fade calc(.5s*var(--k)) ease calc((var(--d) + .3)*1s*var(--k))}
+    .i-node__halo{fill:var(--c);fill-opacity:.18;transform-box:fill-box;transform-origin:center;animation:i-halo calc(1.6s*var(--k)) ease-out calc(var(--d)*1s*var(--k))}
+    .i-link{fill:none;stroke-width:.7;stroke-linecap:round;stroke-dasharray:1;stroke-dashoffset:1;animation:i-draw calc(.9s*var(--k)) cubic-bezier(.4,0,.2,1) calc(var(--d)*1s*var(--k))}
+    .i-link--deep{stroke:var(--i-deep);stroke-opacity:.55}.i-link--terra{stroke:var(--i-terra);stroke-opacity:.6}
+    /* 6 · Identidad */
+    .intro__name{margin:.6rem 0 0;font:400 clamp(2.7rem,9vw,4.6rem)/1 "DM Serif Display",Georgia,serif;letter-spacing:-.01em;color:var(--i-deep);opacity:0;transform:translateY(10px);filter:blur(6px);animation:i-text calc(1.2s*var(--k)) cubic-bezier(.22,1,.36,1) calc(4.5s*var(--k))}
+    .intro__red{color:var(--i-terra)}
+    .intro__tag{margin:.8rem 0 0;font:600 clamp(.66rem,2.2vw,.8rem)/1.2 "DM Sans",system-ui,sans-serif;letter-spacing:.26em;text-transform:uppercase;color:var(--i-ink);opacity:0;transform:translateY(6px);animation:i-text calc(1s*var(--k)) ease calc(4.85s*var(--k))}
+    .intro__rule{display:block;width:140px;height:5px;margin:.9rem auto 0;background:radial-gradient(circle,var(--i-terra) 0 2.2px,transparent 2.6px) center/5px 5px no-repeat,linear-gradient(90deg,transparent,color-mix(in srgb,var(--i-muted) 55%,transparent),transparent) center/100% 1px no-repeat;transform:scaleX(0);animation:i-rule calc(1s*var(--k)) cubic-bezier(.22,1,.36,1) calc(5s*var(--k))}
+    .intro__quote{margin:.8rem 0 0;font:italic 400 clamp(1rem,3.4vw,1.25rem)/1.35 "DM Serif Display",Georgia,serif;color:var(--i-ink);opacity:0;transform:translateY(6px);animation:i-text calc(1s*var(--k)) ease calc(5.15s*var(--k))}
+    .intro__quote em{color:var(--i-terra)}
+    .intro__skip{position:absolute;right:1rem;bottom:calc(1rem + env(safe-area-inset-bottom));border:0;background:color-mix(in srgb,var(--i-bg) 70%,transparent);font:500 .82rem "DM Sans",system-ui,sans-serif;color:var(--i-ink);padding:.6rem .9rem;border-radius:999px;cursor:pointer;opacity:0;animation:i-fade .6s ease 1.2s}
+    .intro__skip:hover,.intro__skip:focus-visible{background:color-mix(in srgb,var(--i-muted) 18%,transparent)}
+    @keyframes i-draw{from{stroke-dashoffset:1;visibility:hidden}to{stroke-dashoffset:0;visibility:visible}}
+    @keyframes i-seed{0%{opacity:0;transform:scale(.2)}50%{opacity:1;transform:scale(1.3)}100%{opacity:1;transform:scale(1)}}
+    @keyframes i-ripple{0%{opacity:0;transform:scale(1)}3%{opacity:.5}100%{opacity:0;transform:scale(9)}}
+    @keyframes i-hill{to{opacity:var(--o);transform:none}}
+    @keyframes i-in{to{opacity:1;transform:none}}
+    @keyframes i-fade{to{opacity:1}}
+    @keyframes i-node{to{opacity:1;transform:none}}
+    @keyframes i-halo{0%{opacity:0;transform:scale(1)}5%{opacity:1}100%{opacity:0;transform:scale(3.4)}}
+    @keyframes i-text{to{opacity:1;transform:none;filter:none}}
+    @keyframes i-rule{to{transform:none}}
+    /* la semilla se funde con el inicio de la espiral */
+    .intro.is-full .i-seed,.intro.is-brief .i-seed{animation:i-seed calc(.8s*var(--k)) cubic-bezier(.3,0,.2,1) calc(.1s*var(--k)),i-out calc(.4s*var(--k)) ease calc(1.4s*var(--k)) forwards}
+    @keyframes i-out{to{opacity:0}}
+    .intro.is-brief .i-ripple,.intro.is-brief .i-node__halo{display:none}
+    /* Versión quieta (movimiento reducido): composición final, sin animar */
+    .intro.is-static *{animation:none!important}
+    .intro.is-static .intro__spiral,.intro.is-static .intro__trail,.intro.is-static .i-link{stroke-dashoffset:0}
+    .intro.is-static .i-hill{opacity:var(--o);transform:none}
+    .intro.is-static .i-rings,.intro.is-static .i-sun,.intro.is-static .i-sunglow,.intro.is-static .i-mtfill,.intro.is-static .i-node__dot,.intro.is-static .i-node__core,.intro.is-static .intro__name,.intro.is-static .intro__tag,.intro.is-static .intro__quote{opacity:1;transform:none;filter:none}
+    .intro.is-static .intro__rule{transform:none}
+    .intro.is-static .i-seed,.intro.is-static .i-ripple,.intro.is-static .i-node__halo,.intro.is-static .intro__tip,.intro.is-static .intro__skip{display:none}
+    /* Salida: la escena vuela al logo del encabezado y el resto se funde con la portada */
+    .intro.is-leaving{background:transparent;pointer-events:none;transition:background .5s ease}
+    .intro.is-leaving .intro__land,.intro.is-leaving .i-net,.intro.is-leaving .i-nodes,.intro.is-leaving .intro__trail,.intro.is-leaving .i-rings,.intro.is-leaving .i-sunglow,.intro.is-leaving .intro__name,.intro.is-leaving .intro__tag,.intro.is-leaving .intro__rule,.intro.is-leaving .intro__quote,.intro.is-leaving .intro__skip{opacity:0!important;transition:opacity .45s ease}
     .intro.is-done{opacity:0;visibility:hidden}
-    @keyframes i-draw{to{stroke-dashoffset:0}}
-    @keyframes i-glow{0%{opacity:.5;transform:scale(.3)}100%{opacity:0;transform:scale(2.6)}}
-    @keyframes i-fill{to{clip-path:inset(0 0 0 0)}}
-    @keyframes i-sun{to{opacity:1;transform:none}}
-    @keyframes i-halo{0%{opacity:.7;transform:scale(1)}100%{opacity:0;transform:scale(2.4)}}
-    @keyframes i-wipe{to{clip-path:inset(0 0 0 0)}}
-    @keyframes i-rise{to{opacity:1;transform:none}}
-    @media (prefers-reduced-motion:reduce){.intro *{animation:none!important}.intro__link{stroke-dashoffset:0}.intro__node{opacity:1;transform:none}.intro__thread{stroke-dashoffset:0}.intro__fill,.intro__name{clip-path:none}.intro__sun,.intro__tag,.intro__quote{opacity:1;transform:none}.intro__tip{display:none}}
+    .intro-on .hero__inner>*{opacity:0}
+    .intro-reveal .hero__inner>*{animation:hero-in .8s cubic-bezier(.22,1,.36,1) both}
+    .intro-reveal .hero__inner>:nth-child(2){animation-delay:.08s}.intro-reveal .hero__inner>:nth-child(3){animation-delay:.16s}
+    .intro-reveal .hero__inner>:nth-child(4){animation-delay:.24s}.intro-reveal .hero__inner>:nth-child(5){animation-delay:.32s}
+    .intro-reveal .hero__inner>:nth-child(n+6){animation-delay:.4s}
+    @keyframes hero-in{from{opacity:0;transform:translateY(10px)}to{opacity:1;transform:none}}
+    @media (prefers-reduced-motion:reduce){.intro-reveal .hero__inner>*{animation:hero-fade .4s ease both}@keyframes hero-fade{from{opacity:0}to{opacity:1}}}
+    @media (max-width:600px){.intro__land{height:48vh}.intro__inner{margin-top:-10vh}}
   </style>
 
   <script type="application/ld+json">
-  {"@context":"https://schema.org","@type":"WebSite","name":"Ariadna","alternateName":"Red de Salud Mental Paravachasca","url":"https://ariadna-delta.vercel.app/","inLanguage":"es-AR"}
+  {"@context":"https://schema.org","@type":"WebSite","name":"Red Ariadna","alternateName":["Ariadna","Red de Salud Mental Paravachasca"],"url":"https://ariadna-delta.vercel.app/","inLanguage":"es-AR"}
   </script>
 </head>
 <body>
-  <!-- Animación de inicio: el hilo de Ariadna se dibuja y aparecen las sierras -->
+  <!-- Animación de inicio: un hilo → un camino → un encuentro → muchas conexiones → una red -->
   <div id="intro" class="intro" aria-hidden="true">
+      <svg class="intro__land" viewBox="0 0 1600 600" preserveAspectRatio="xMidYMax slice" aria-hidden="true">
+        <defs>
+          <linearGradient id="l-s" x1="0" y1="0" x2="0" y2="1"><stop offset="0" stop-color="var(--i-sage)" stop-opacity=".5"/><stop offset=".7" stop-color="var(--i-sage)" stop-opacity=".1"/><stop offset="1" stop-color="var(--i-sage)" stop-opacity=".04"/></linearGradient>
+          <linearGradient id="l-d" x1="0" y1="0" x2="0" y2="1"><stop offset="0" stop-color="var(--i-hill)" stop-opacity=".42"/><stop offset="1" stop-color="var(--i-hill)" stop-opacity=".08"/></linearGradient>
+          <linearGradient id="l-n" x1="0" y1="0" x2="0" y2="1"><stop offset="0" stop-color="var(--i-sand)" stop-opacity=".95"/><stop offset="1" stop-color="var(--i-sand)" stop-opacity=".55"/></linearGradient>
+        </defs>
+        <path class="i-hill" style="--d:.55;--o:.55" fill="url(#l-s)" d="M0 290 C140 230 260 200 400 236 C520 268 600 300 760 250 C900 206 1000 180 1140 222 C1260 258 1380 270 1600 200 V600 H0Z"/>
+        <path class="i-hill" style="--d:.8;--o:.75" fill="url(#l-s)" d="M0 370 C120 330 260 286 420 320 C560 350 640 380 800 336 C960 292 1080 270 1220 312 C1360 354 1480 330 1600 300 V600 H0Z"/>
+        <path class="i-hill" style="--d:1.05;--o:.9" fill="url(#l-n)" d="M0 420 C180 392 300 350 460 384 C620 418 760 450 920 410 C1080 370 1200 360 1340 396 C1460 426 1540 420 1600 404 V600 H0Z"/>
+        <path class="i-hill" style="--d:1.3;--o:.8" fill="url(#l-d)" d="M0 500 C160 460 320 440 480 470 C640 500 760 520 940 486 C1120 452 1260 470 1400 500 C1500 520 1560 510 1600 500 V600 H0Z"/>
+        <path class="i-hill" style="--d:1.55;--o:1" fill="url(#l-n)" d="M0 560 C200 534 360 520 560 544 C760 568 960 540 1160 534 C1360 528 1480 556 1600 560 V600 H0Z"/>
+      </svg>
     <div class="intro__inner">
-      <svg class="intro__mark" viewBox="0 0 160 92">
-        <defs><linearGradient id="intro-grad" x1="0" y1="0" x2="0" y2="1"><stop offset="0" stop-color="var(--terra)" stop-opacity=".9"/><stop offset="1" stop-color="var(--terra)" stop-opacity=".12"/></linearGradient></defs>
-        <g class="intro__net"><path class="intro__link" pathLength="1" style="--d:1.55s" d="M28 55 L-12 30"/><path class="intro__link" pathLength="1" style="--d:1.62s" d="M-12 30 L14 4"/><path class="intro__link" pathLength="1" style="--d:1.69s" d="M14 4 L58 -2"/><path class="intro__link" pathLength="1" style="--d:1.76s" d="M58 -2 L86 34"/><path class="intro__link" pathLength="1" style="--d:1.83s" d="M116 21.5 L172 40"/><path class="intro__link" pathLength="1" style="--d:1.90s" d="M172 40 L156 76"/><path class="intro__link" pathLength="1" style="--d:1.97s" d="M156 76 L174 88"/><path class="intro__link" pathLength="1" style="--d:2.04s" d="M174 88 L104 100"/><path class="intro__link" pathLength="1" style="--d:2.11s" d="M104 100 L44 76"/><path class="intro__link" pathLength="1" style="--d:2.18s" d="M44 76 L-8 92"/><path class="intro__link" pathLength="1" style="--d:2.25s" d="M-8 92 L-12 30"/><path class="intro__link" pathLength="1" style="--d:2.32s" d="M14 4 L28 55"/><path class="intro__link" pathLength="1" style="--d:2.39s" d="M172 40 L174 88"/><circle class="intro__node" style="--d:1.80s" cx="-12" cy="30" r="2.8"/><circle class="intro__node" style="--d:1.88s" cx="14" cy="4" r="2.8"/><circle class="intro__node" style="--d:1.96s" cx="58" cy="-2" r="2.8"/><circle class="intro__node" style="--d:2.04s" cx="172" cy="40" r="2.8"/><circle class="intro__node" style="--d:2.12s" cx="174" cy="88" r="2.8"/><circle class="intro__node" style="--d:2.20s" cx="104" cy="100" r="2.8"/><circle class="intro__node" style="--d:2.28s" cx="-8" cy="92" r="2.8"/></g>
-        <circle class="intro__halo" cx="136" cy="18" r="5"/>
-        <circle class="intro__sun" cx="136" cy="18" r="5"/>
-        <path class="intro__fill" d="M56 76 L60 74 C70 70 78 52 86 34 C90 25 94 15 99 15 C104 15 106 22 109 28 C111 24 113 21.5 116 21.5 C119 21.5 121 25 124 31 C131 46 140 75 156 76 Z"/>
-        <path class="intro__thread" pathLength="1" d="M27.92 55.38 C27.93 55.45 27.95 55.67 27.99 55.82 C28.03 55.97 28.08 56.12 28.15 56.27 C28.22 56.42 28.3 56.57 28.4 56.71 C28.5 56.85 28.62 56.99 28.74 57.12 C28.87 57.25 29.02 57.37 29.18 57.48 C29.33 57.59 29.51 57.7 29.69 57.78 C29.87 57.87 30.07 57.95 30.28 58 C30.48 58.06 30.7 58.1 30.92 58.13 C31.14 58.15 31.38 58.16 31.61 58.14 C31.84 58.13 32.08 58.1 32.32 58.04 C32.56 57.99 32.8 57.92 33.04 57.82 C33.27 57.72 33.51 57.61 33.73 57.47 C33.96 57.33 34.18 57.17 34.39 56.99 C34.6 56.81 34.8 56.61 34.98 56.39 C35.17 56.18 35.34 55.94 35.49 55.68 C35.65 55.43 35.78 55.16 35.9 54.87 C36.01 54.59 36.11 54.28 36.18 53.98 C36.25 53.67 36.3 53.34 36.32 53.02 C36.34 52.69 36.34 52.35 36.31 52.01 C36.28 51.68 36.22 51.33 36.13 50.99 C36.05 50.66 35.93 50.32 35.79 49.99 C35.65 49.65 35.48 49.33 35.28 49.01 C35.08 48.7 34.86 48.39 34.61 48.11 C34.36 47.82 34.08 47.54 33.78 47.29 C33.48 47.04 33.15 46.81 32.8 46.6 C32.46 46.39 32.09 46.21 31.71 46.05 C31.33 45.9 30.92 45.77 30.51 45.67 C30.1 45.57 29.67 45.5 29.24 45.47 C28.8 45.44 28.36 45.44 27.91 45.47 C27.47 45.51 27.02 45.58 26.57 45.68 C26.13 45.79 25.69 45.93 25.25 46.1 C24.82 46.28 24.39 46.49 23.98 46.74 C23.58 46.98 23.18 47.26 22.8 47.58 C22.43 47.89 22.07 48.24 21.74 48.61 C21.41 48.99 21.1 49.39 20.83 49.82 C20.55 50.25 20.3 50.71 20.09 51.19 C19.89 51.66 19.71 52.16 19.57 52.68 C19.43 53.19 19.33 53.72 19.27 54.26 C19.21 54.8 19.19 55.35 19.22 55.9 C19.24 56.46 19.31 57.02 19.42 57.57 C19.53 58.12 19.69 58.68 19.88 59.22 C20.08 59.75 20.32 60.29 20.61 60.8 C20.89 61.31 21.21 61.81 21.58 62.28 C21.94 62.76 22.35 63.21 22.79 63.63 C23.22 64.05 23.7 64.44 24.21 64.79 C24.72 65.14 25.26 65.47 25.82 65.74 C26.38 66.02 26.98 66.26 27.59 66.45 C28.2 66.64 28.83 66.79 29.47 66.89 C30.12 66.98 30.78 67.04 31.44 67.04 C32.1 67.03 32.77 66.98 33.43 66.88 C34.09 66.78 34.76 66.63 35.41 66.42 C36.06 66.21 36.71 65.96 37.33 65.65 C37.95 65.35 38.56 64.99 39.14 64.58 C39.71 64.18 40.27 63.73 40.78 63.23 C41.3 62.74 41.79 62.2 42.23 61.63 C42.67 61.05 43.08 60.44 43.44 59.79 C43.79 59.15 44.11 58.47 44.36 57.77 C44.62 57.07 44.83 56.33 44.98 55.59 C45.13 54.85 45.23 54.08 45.27 53.32 C45.3 52.55 45.28 51.77 45.2 50.99 C45.12 50.22 44.98 49.44 44.78 48.67 C44.59 47.91 44.33 47.15 44.01 46.41 C43.69 45.68 43.31 44.95 42.88 44.27 C42.46 43.58 41.97 42.91 41.43 42.29 C40.89 41.67 40.3 41.07 39.67 40.53 C39.04 39.99 38.35 39.48 37.64 39.04 C36.92 38.59 36.16 38.19 35.38 37.86 C34.59 37.52 33.77 37.24 32.93 37.02 C32.09 36.8 31.23 36.64 30.36 36.55 C29.48 36.47 28.59 36.44 27.71 36.48 C26.82 36.53 25.92 36.64 25.05 36.82 C24.17 37 23.29 37.25 22.43 37.56 C21.58 37.87 20.74 38.25 19.93 38.7 C19.13 39.14 18.34 39.65 17.61 40.22 C16.87 40.79 16.16 41.42 15.51 42.1 C14.86 42.78 14.25 43.52 13.71 44.29 C13.16 45.07 12.66 45.91 12.23 46.77 C11.81 47.63 11.43 48.54 11.14 49.46 C10.84 50.39 10.61 51.35 10.46 52.33 C10.3 53.3 10.22 54.3 10.21 55.29 C10.2 56.28 10.27 57.3 10.41 58.29 C10.56 59.29 10.78 60.29 11.08 61.26 C11.37 62.23 11.75 63.2 12.19 64.12 C12.64 65.05 13.16 65.95 13.74 66.81 C14.33 67.67 14.98 68.5 15.7 69.26 C16.41 70.03 17.2 70.76 18.03 71.41 C18.86 72.07 19.75 72.68 20.68 73.21 C21.61 73.74 22.59 74.21 23.6 74.6 C24.61 74.98 25.67 75.3 26.73 75.54 C27.8 75.77 29.46 75.92 30 76 C40 76 46 76 60 74 C70 70 78 52 86 34 C90 25 94 15 99 15 C104 15 106 22 109 28 C111 24 113 21.5 116 21.5 C119 21.5 121 25 124 31 C131 46 140 75 156 76"/>
-        <circle class="intro__glow" cx="27.92" cy="55.38" r="4"/>
-        <circle class="intro__tip" r="4.4"/>
+      <svg class="intro__scene" viewBox="0 0 400 170" role="img" aria-label="Un hilo dibuja una espiral, las sierras de Paravachasca y una red de personas conectadas">
+        <defs>
+          <linearGradient id="i-mt" gradientUnits="userSpaceOnUse" x1="0" y1="38" x2="0" y2="104"><stop offset="0" stop-color="var(--i-terra)" stop-opacity=".55"/><stop offset=".6" stop-color="var(--i-terra)" stop-opacity=".18"/><stop offset="1" stop-color="var(--i-terra)" stop-opacity="0"/></linearGradient>
+          <radialGradient id="i-sunglow"><stop offset="0" stop-color="var(--i-terra)" stop-opacity=".22"/><stop offset="1" stop-color="var(--i-terra)" stop-opacity="0"/></radialGradient>
+        </defs>
+        <g class="i-rings"><circle cx="54" cy="96" r="30"/><circle cx="54" cy="96" r="44"/><circle cx="54" cy="96" r="60"/></g>
+        <circle class="i-ripple" cx="54" cy="96" r="4"/><circle class="i-ripple i-ripple--2" cx="54" cy="96" r="4"/>
+        <g class="intro__logo">
+          <rect x="26" y="20" width="182" height="104" fill="none"/>
+          <circle class="i-sunglow" cx="186" cy="34" r="22" fill="url(#i-sunglow)"/>
+          <circle class="i-sun" cx="186" cy="34" r="8.5"/>
+          <path class="i-mtfill" d="M96.9 108.7 L98 108 L98 108 L99.1 107.3 L100 106.5 L101 105.8 L101.9 105 L102.8 104.3 L103.6 103.5 L104.4 102.8 L105.1 102.1 L105.9 101.3 L106.6 100.5 L107.3 99.7 L108 99 L108.7 98.2 L109.4 97.3 L110.2 96.5 L110.9 95.6 L111.6 94.8 L112.4 93.9 L113.2 92.9 L114 92 L114 92 L114.8 91 L115.6 90.1 L116.3 89.2 L117 88.3 L117.7 87.4 L118.3 86.6 L119 85.7 L119.5 84.9 L120.1 84.1 L120.7 83.2 L121.2 82.5 L121.7 81.7 L122.3 80.9 L122.8 80.2 L123.3 79.5 L123.8 78.7 L124.4 78 L124.9 77.3 L125.4 76.7 L126 76 L126 76 L126.5 75.4 L127 74.8 L127.5 74.3 L127.9 73.9 L128.3 73.5 L128.7 73.2 L129 72.9 L129.3 72.7 L129.6 72.5 L129.9 72.2 L130.1 72.1 L130.4 71.9 L130.7 71.7 L131 71.5 L131.3 71.3 L131.6 71.1 L131.9 70.9 L132.2 70.6 L132.6 70.3 L133 70 L133 70 L133.4 69.7 L133.8 69.4 L134.1 69.1 L134.5 68.9 L134.8 68.7 L135.1 68.5 L135.4 68.3 L135.7 68.1 L136 67.9 L136.3 67.8 L136.6 67.5 L136.9 67.3 L137.2 67.1 L137.5 66.8 L137.9 66.5 L138.2 66.1 L138.6 65.7 L139.1 65.2 L139.5 64.6 L140 64 L140 64 L140.5 63.3 L141 62.6 L141.5 61.9 L142 61.1 L142.5 60.3 L143 59.5 L143.5 58.7 L144 57.8 L144.5 57 L145 56.1 L145.5 55.3 L146 54.4 L146.5 53.6 L147 52.7 L147.5 51.9 L148 51.1 L148.5 50.3 L149 49.5 L149.5 48.7 L150 48 L150 48 L150.5 47.3 L151 46.7 L151.4 46.1 L151.8 45.5 L152.2 45 L152.5 44.5 L152.9 44 L153.2 43.6 L153.5 43.2 L153.8 42.9 L154.1 42.5 L154.4 42.2 L154.7 41.9 L155 41.6 L155.3 41.3 L155.6 41.1 L155.9 40.8 L156.3 40.5 L156.6 40.3 L157 40 L157 40 L157.4 39.7 L157.7 39.5 L158.1 39.3 L158.4 39.1 L158.7 38.9 L159 38.8 L159.2 38.6 L159.5 38.5 L159.7 38.4 L160 38.4 L160.3 38.3 L160.5 38.3 L160.8 38.3 L161 38.3 L161.3 38.4 L161.6 38.5 L161.9 38.6 L162.3 38.7 L162.6 38.8 L163 39 L163 39 L163.4 39.2 L163.7 39.3 L164.1 39.5 L164.4 39.7 L164.7 39.8 L165 40 L165.3 40.2 L165.6 40.4 L165.9 40.7 L166.2 40.9 L166.5 41.2 L166.8 41.5 L167.1 41.9 L167.5 42.3 L167.8 42.8 L168.2 43.3 L168.6 43.9 L169 44.5 L169.5 45.2 L170 46 L170 46 L170.5 46.8 L171 47.6 L171.5 48.5 L171.9 49.3 L172.4 50.2 L172.8 51.1 L173.3 52 L173.7 53 L174.2 53.9 L174.6 54.9 L175.1 55.9 L175.6 56.9 L176 57.9 L176.5 59 L177.1 60.1 L177.6 61.2 L178.2 62.4 L178.7 63.5 L179.4 64.8 L180 66 L180 66 L180.7 67.3 L181.3 68.5 L181.9 69.7 L182.5 70.9 L183.1 72.1 L183.7 73.3 L184.3 74.5 L184.9 75.6 L185.4 76.8 L186 77.9 L186.6 79 L187.1 80.1 L187.7 81.1 L188.3 82.2 L188.9 83.2 L189.5 84.2 L190.1 85.2 L190.7 86.2 L191.3 87.1 L192 88 L192 88 L192.6 88.9 L193.2 89.6 L193.8 90.4 L194.3 91 L194.8 91.6 L195.3 92.1 L195.7 92.6 L196.2 93.1 L196.6 93.5 L197 93.8 L197.4 94.1 L197.8 94.4 L198.3 94.6 L198.7 94.9 L199.2 95.1 L199.7 95.3 L200.2 95.5 L200.8 95.6 L201.4 95.8 L202 96 L202 96 L202.6 96.2 L203.2 96.4 L203.8 96.5 L204.3 96.7 L204.8 96.8 L205.2 96.9 L205.7 97 Z"/>
+          <path class="intro__spiral" pathLength="1" d="M54 96 L53.8 96 L53.7 95.9 L53.5 96 L53.4 96 L53.2 96.1 L53.1 96.2 L53 96.3 L52.9 96.4 L52.8 96.5 L52.7 96.7 L52.6 96.9 L52.6 97.1 L52.6 97.2 L52.6 97.5 L52.7 97.7 L52.7 97.9 L52.8 98.1 L52.9 98.3 L53.1 98.5 L53.2 98.7 L53.4 98.9 L53.6 99 L53.9 99.2 L54.1 99.3 L54.4 99.4 L54.7 99.5 L55 99.5 L55.3 99.5 L55.7 99.5 L56 99.5 L56.4 99.4 L56.7 99.3 L57.1 99.2 L57.4 99 L57.7 98.8 L58 98.6 L58.3 98.3 L58.6 98 L58.9 97.6 L59.1 97.3 L59.3 96.9 L59.5 96.5 L59.6 96 L59.7 95.6 L59.8 95.1 L59.8 94.6 L59.8 94.1 L59.7 93.6 L59.6 93.1 L59.5 92.6 L59.3 92.1 L59 91.6 L58.8 91.1 L58.4 90.7 L58 90.2 L57.6 89.8 L57.2 89.4 L56.7 89.1 L56.2 88.8 L55.6 88.5 L55 88.3 L54.4 88.1 L53.7 88 L53.1 87.9 L52.4 87.9 L51.8 88 L51.1 88.1 L50.4 88.2 L49.7 88.4 L49.1 88.7 L48.4 89 L47.8 89.4 L47.2 89.9 L46.7 90.3 L46.1 90.9 L45.6 91.5 L45.2 92.1 L44.8 92.8 L44.5 93.5 L44.2 94.3 L44 95.1 L43.8 95.9 L43.7 96.7 L43.7 97.5 L43.7 98.4 L43.9 99.2 L44 100.1 L44.3 100.9 L44.6 101.7 L45 102.5 L45.5 103.3 L46 104 L46.6 104.7 L47.3 105.4 L48 106 L48.8 106.5 L49.6 107 L50.5 107.5 L51.4 107.8 L52.3 108.1 L53.3 108.3 L54.3 108.5 L55.3 108.5 L56.3 108.5 L57.3 108.4 L58.3 108.2 L59.3 107.9 L60.3 107.5 L61.3 107.1 L62.2 106.5 L63.1 105.9 L64 105.2 L64.8 104.5 L65.5 103.6 L66.2 102.7 L66.8 101.8 L67.3 100.8 L67.7 99.7 L68.1 98.6 L68.4 97.5 L68.6 96.4 L68.7 95.2 L68.7 94 L68.6 92.8 L68.4 91.6 L68.1 90.4 L67.7 89.3 L67.2 88.1 L66.6 87 L65.9 86 L65.2 85 L64.3 84 L63.4 83.2 L62.4 82.4 L61.3 81.6 L60.2 81 L59 80.4 L57.8 80 L56.5 79.6 L55.2 79.4 L53.8 79.2 L52.5 79.2 L51.1 79.3 L49.7 79.4 L48.4 79.7 L47.1 80.1 L45.8 80.6 L44.5 81.3 L43.3 82 L42.1 82.8 L41 83.7 L40 84.7 L39 85.8 L38.2 87 L37.4 88.3 L36.7 89.6 L36.2 91 L35.7 92.4 L35.4 93.8 L35.2 95.3 L35.1 96.9 L35.1 98.4 L35.2 99.9 L35.5 101.4 L35.9 102.9 L36.4 104.4 L37.1 105.9 L37.8 107.2 L38.7 108.6 L39.7 109.8 L40.8 111 L41.9 112.1 L43.2 113.1 L44.6 114 L46 114.8 L47.5 115.5 L49.1 116.1 L50.7 116.5 L52.3 116.8 L54 117"/>
+        </g>
+        <g class="i-net"><path class="i-link i-link--deep" data-a="A" data-b="H" pathLength="1" d="M214 94 Q231 70 222 42"/><path class="i-link i-link--terra" data-a="H" data-b="B" pathLength="1" d="M222 42 Q235.4 55.2 236 74"/><path class="i-link i-link--deep" data-a="B" data-b="I" pathLength="1" d="M236 74 Q256.7 56.8 258 30"/><path class="i-link i-link--terra" data-a="I" data-b="D" pathLength="1" d="M258 30 Q274.3 43.2 277 64"/><path class="i-link i-link--deep" data-a="D" data-b="J" pathLength="1" d="M277 64 Q296.3 48.6 298 24"/><path class="i-link i-link--terra" data-a="J" data-b="F" pathLength="1" d="M298 24 Q316.2 37.6 320 60"/><path class="i-link i-link--deep" data-a="F" data-b="K" pathLength="1" d="M320 60 Q333.8 51.6 338 36"/><path class="i-link i-link--terra" data-a="K" data-b="G" pathLength="1" d="M338 36 Q350.5 56 342 78"/><path class="i-link i-link--terra" data-a="B" data-b="M" pathLength="1" d="M236 74 Q248 93 240 114"/><path class="i-link i-link--deep" data-a="M" data-b="C" pathLength="1" d="M240 114 Q252.8 105.2 256 90"/><path class="i-link i-link--terra" data-a="C" data-b="O" pathLength="1" d="M256 90 Q288.4 87.7 312 110"/><path class="i-link i-link--deep" data-a="O" data-b="E" pathLength="1" d="M312 110 Q310.2 94.2 298 84"/><path class="i-link i-link--terra" data-a="E" data-b="L" pathLength="1" d="M298 84 Q333.2 79.2 362 100"/><path class="i-link i-link--deep" data-a="L" data-b="G" pathLength="1" d="M362 100 Q357.5 84 342 78"/><path class="i-link i-link--deep" data-a="H" data-b="I" pathLength="1" d="M222 42 Q237.8 29.5 258 30"/><path class="i-link i-link--terra" data-a="I" data-b="J" pathLength="1" d="M258 30 Q277.1 21 298 24"/><path class="i-link i-link--deep" data-a="J" data-b="K" pathLength="1" d="M298 24 Q320.2 22.8 338 36"/><path class="i-link i-link--deep" data-a="D" data-b="O" pathLength="1" d="M277 64 Q286.2 93.3 312 110"/><path class="i-link i-link--terra" data-a="M" data-b="O" pathLength="1" d="M240 114 Q276.6 123.5 312 110"/><path class="i-link i-link--terra" data-a="A" data-b="I" pathLength="1" d="M214 94 Q215.5 47.9 258 30"/><path class="i-link i-link--deep" data-a="D" data-b="K" pathLength="1" d="M277 64 Q299.7 32.9 338 36"/><path class="i-link i-link--deep" data-a="B" data-b="D" pathLength="1" d="M236 74 Q254.9 62.4 277 64"/></g>
+        <path class="intro__trail" pathLength="1" d="M54 117 C58.8 117 69.2 118.8 78 117 C86.8 115.2 90.8 113 98 108 C105.2 103 108.4 98.4 114 92 C119.6 85.6 122.2 80.4 126 76 C129.8 71.6 130.2 72.4 133 70 C135.8 67.6 136.6 68.4 140 64 C143.4 59.6 146.6 52.8 150 48 C153.4 43.2 154.4 41.8 157 40 C159.6 38.2 160.4 37.8 163 39 C165.6 40.2 166.6 40.6 170 46 C173.4 51.4 175.6 57.6 180 66 C184.4 74.4 187.6 82 192 88 C196.4 94 197.6 94.8 202 96 C206.4 97.2 207.2 98.4 214 94 C220.8 89.6 227.6 74.8 236 74 C244.4 73.2 247.8 92 256 90 C264.2 88 268.6 65.2 277 64 C285.4 62.8 289.4 84.8 298 84 C306.6 83.2 311.2 61.2 320 60 C328.8 58.8 333.6 76 342 78 C350.4 80 353.6 72.4 362 70 C370.4 67.6 379.6 66.8 384 66"/>
+        <g class="i-nodes"><g class="i-node" data-n="A" style="--c:var(--i-terra)"><circle class="i-node__halo" cx="214" cy="94" r="3.2"/><circle class="i-node__dot" cx="214" cy="94" r="3.2"/><circle class="i-node__core" cx="214" cy="94" r="1.3"/></g><g class="i-node" data-n="B" style="--c:var(--i-deep)"><circle class="i-node__halo" cx="236" cy="74" r="4.6"/><circle class="i-node__dot" cx="236" cy="74" r="4.6"/><circle class="i-node__core" cx="236" cy="74" r="1.8"/></g><g class="i-node" data-n="C" style="--c:var(--i-sage)"><circle class="i-node__halo" cx="256" cy="90" r="3.2"/><circle class="i-node__dot" cx="256" cy="90" r="3.2"/><circle class="i-node__core" cx="256" cy="90" r="1.3"/></g><g class="i-node" data-n="D" style="--c:var(--i-terra)"><circle class="i-node__halo" cx="277" cy="64" r="5"/><circle class="i-node__dot" cx="277" cy="64" r="5"/><circle class="i-node__core" cx="277" cy="64" r="2"/></g><g class="i-node" data-n="E" style="--c:var(--i-deep)"><circle class="i-node__halo" cx="298" cy="84" r="3.6"/><circle class="i-node__dot" cx="298" cy="84" r="3.6"/><circle class="i-node__core" cx="298" cy="84" r="1.4"/></g><g class="i-node" data-n="F" style="--c:var(--i-sage)"><circle class="i-node__halo" cx="320" cy="60" r="3.6"/><circle class="i-node__dot" cx="320" cy="60" r="3.6"/><circle class="i-node__core" cx="320" cy="60" r="1.4"/></g><g class="i-node" data-n="G" style="--c:var(--i-terra)"><circle class="i-node__halo" cx="342" cy="78" r="4.2"/><circle class="i-node__dot" cx="342" cy="78" r="4.2"/><circle class="i-node__core" cx="342" cy="78" r="1.7"/></g><g class="i-node" data-n="H" style="--c:var(--i-sage)"><circle class="i-node__halo" cx="222" cy="42" r="3"/><circle class="i-node__dot" cx="222" cy="42" r="3"/><circle class="i-node__core" cx="222" cy="42" r="1.2"/></g><g class="i-node" data-n="I" style="--c:var(--i-terra)"><circle class="i-node__halo" cx="258" cy="30" r="4.2"/><circle class="i-node__dot" cx="258" cy="30" r="4.2"/><circle class="i-node__core" cx="258" cy="30" r="1.7"/></g><g class="i-node" data-n="J" style="--c:var(--i-sage)"><circle class="i-node__halo" cx="298" cy="24" r="3"/><circle class="i-node__dot" cx="298" cy="24" r="3"/><circle class="i-node__core" cx="298" cy="24" r="1.2"/></g><g class="i-node" data-n="K" style="--c:var(--i-deep)"><circle class="i-node__halo" cx="338" cy="36" r="4.6"/><circle class="i-node__dot" cx="338" cy="36" r="4.6"/><circle class="i-node__core" cx="338" cy="36" r="1.8"/></g><g class="i-node" data-n="L" style="--c:var(--i-terra)"><circle class="i-node__halo" cx="362" cy="100" r="3.4"/><circle class="i-node__dot" cx="362" cy="100" r="3.4"/><circle class="i-node__core" cx="362" cy="100" r="1.4"/></g><g class="i-node" data-n="M" style="--c:var(--i-deep)"><circle class="i-node__halo" cx="240" cy="114" r="3"/><circle class="i-node__dot" cx="240" cy="114" r="3"/><circle class="i-node__core" cx="240" cy="114" r="1.2"/></g><g class="i-node" data-n="O" style="--c:var(--i-sage)"><circle class="i-node__halo" cx="312" cy="110" r="4"/><circle class="i-node__dot" cx="312" cy="110" r="4"/><circle class="i-node__core" cx="312" cy="110" r="1.6"/></g></g>
+        <circle class="i-seed" cx="54" cy="96" r="3"/>
+        <circle class="intro__tip" cx="-999" cy="-999" r="2.6"/>
       </svg>
       <p class="intro__name"><span class="intro__red">Red</span> Ariadna</p>
       <p class="intro__tag">Salud mental · Valle de Paravachasca</p>
-      <p class="intro__quote">No te sacamos del laberinto, <em>te acercamos el hilo.</em><span class="intro__sub">El hilo es ese primer contacto con alguien que sepa acompañarte.</span></p>
+      <span class="intro__rule"></span>
+      <p class="intro__quote">No te sacamos del laberinto, <em>te acercamos el hilo.</em></p>
     </div>
+    <button type="button" class="intro__skip">Saltar intro</button>
   </div>
   <script>
-    // La punta del hilo: sigue el trazo mientras se dibuja
-    (function(){var t=document.querySelector(".intro__thread"),d=document.querySelector(".intro__tip");if(!t||!d||!t.getPointAtLength)return;
-    var L=t.getTotalLength(),s=0;(function f(){if(!t.isConnected)return;var o=parseFloat(getComputedStyle(t).strokeDashoffset)||0;
-    if(o<1&&o>0.002){var p=t.getPointAtLength((1-o)*L);d.setAttribute("cx",p.x);d.setAttribute("cy",p.y);d.style.opacity=1;s=1}else if(s){d.style.opacity=0;return}
-    requestAnimationFrame(f)})()})();
+  /* Red Ariadna · intro. Completa: primera visita o más de 7 días. Breve: otra sesión. Ninguna: misma sesión. */
+  (function(){
+    var el=document.getElementById("intro"),root=document.documentElement;if(!el)return;
+    var now=Date.now(),last=0,ses=null;
+    try{ses=sessionStorage.getItem("ariadna:intro");last=+localStorage.getItem("ariadna:intro-full")||0}catch(e){}
+    if(ses){el.remove();return}
+    var reduced=matchMedia("(prefers-reduced-motion: reduce)").matches,full=!reduced&&(now-last>7*864e5),k=reduced?0:full?1:.5;
+    el.style.setProperty("--k",k);
+    if(innerWidth<640)el.querySelector(".intro__scene").setAttribute("viewBox","18 16 370 124");
+    el.classList.add(reduced?"is-static":full?"is-full":"is-brief");
+    root.classList.add("intro-on");
+    try{sessionStorage.setItem("ariadna:intro","1");if(full)localStorage.setItem("ariadna:intro-full",String(now))}catch(e){}
+    el.dataset.total=String(reduced?1400:full?6500:3300);
+    if(reduced)return;
+    /* Cada nodo se enciende cuando el hilo lo alcanza; las conexiones nacen de ahí */
+    var T0=1.6,TD=2.7,trail=el.querySelector(".intro__trail"),TL=trail.getTotalLength(),S=[],lit={};
+    for(var i=0;i<=400;i++){var p=trail.getPointAtLength(TL*i/400);S.push([p.x,p.y])}
+    [].forEach.call(el.querySelectorAll(".i-node"),function(g){
+      var c=g.querySelector(".i-node__dot"),x=+c.getAttribute("cx"),y=+c.getAttribute("cy"),best=1e9,bi=0;
+      S.forEach(function(s,j){var d=(s[0]-x)*(s[0]-x)+(s[1]-y)*(s[1]-y);if(d<best){best=d;bi=j}});
+      if(best<6)lit[g.dataset.n]=T0+TD*bi/400;
+    });
+    var links=[].slice.call(el.querySelectorAll(".i-link")),guard=0;
+    while(links.some(function(l){return!l.dataset.t})&&guard++<10){
+      links.forEach(function(l){
+        if(l.dataset.t)return;var a=lit[l.dataset.a],b=lit[l.dataset.b];
+        if(a!=null&&b!=null){l.dataset.t=Math.max(a,b)+.1;return}
+        var t=a!=null?a:b;if(t==null)return;var far=a==null?l.dataset.a:l.dataset.b;
+        l.dataset.t=t+.12;lit[far]=t+.12+.7;
+      });
+    }
+    links.forEach(function(l){l.style.setProperty("--d",(+l.dataset.t).toFixed(2))});
+    [].forEach.call(el.querySelectorAll(".i-node"),function(g){g.style.setProperty("--d",(lit[g.dataset.n]||4).toFixed(2))});
+    /* Una punta luminosa acompaña al hilo mientras avanza */
+    var tip=el.querySelector(".intro__tip"),P=[el.querySelector(".intro__spiral"),trail],PL=P.map(function(p){return p.getTotalLength()}),t0=performance.now();
+    (function loop(){if(!tip.isConnected)return;var on=0;
+      for(var i=0;i<P.length;i++){var o=parseFloat(getComputedStyle(P[i]).strokeDashoffset);if(o<.998&&o>.002){var q=P[i].getPointAtLength((1-o)*PL[i]);tip.setAttribute("cx",q.x);tip.setAttribute("cy",q.y);on=1;break}}
+      tip.style.opacity=on;if(performance.now()-t0<8000)requestAnimationFrame(loop)})();
+    setTimeout(function(){if(el.isConnected){root.classList.add("intro-reveal");el.classList.add("is-done");setTimeout(function(){el.remove();root.classList.remove("intro-on")},600)}},9500);
+  })();
   </script>
-  <script>try{if(sessionStorage.getItem("ariadna:intro"))document.getElementById("intro").classList.add("is-quick");sessionStorage.setItem("ariadna:intro","1")}catch(e){}</script>
   <a class="skip-link" href="#resultados">Saltar al listado de profesionales</a>
 
   <!-- Aviso de crisis siempre visible -->
@@ -117,11 +209,11 @@
 
   <header class="site-header">
     <div class="site-header__inner">
-      <a href="./" class="brand" aria-label="Ariadna, ir al inicio">
+      <a href="./" class="brand" aria-label="Red Ariadna, ir al inicio">
         <svg class="brand__mark" viewBox="0 0 160 92" aria-hidden="true"><use href="#ariadna-mark"/></svg>
         <span class="brand__text">
-          <span class="brand__name">Ariadna</span>
-          <span class="brand__tag">Red de Salud Mental · Paravachasca</span>
+          <span class="brand__name"><span class="brand__red">Red</span> Ariadna</span>
+          <span class="brand__tag">Salud mental · Valle de Paravachasca</span>
         </span>
       </a>
 
@@ -419,7 +511,7 @@
     <div class="site-footer__inner">
       <div class="site-footer__brand">
         <svg class="brand__mark" viewBox="0 0 160 92" aria-hidden="true"><use href="#ariadna-mark"/></svg>
-        <p><strong>Ariadna</strong> · Red de Salud Mental Paravachasca</p>
+        <p><strong>Red Ariadna</strong> · Salud mental · Valle de Paravachasca</p>
       </div>
       <p class="site-footer__legal">Ariadna es un directorio comunitario: no brinda atención, no intermedia turnos ni cobra comisiones. Cada profesional es responsable de la información que publica. Si ves algo incorrecto, usá “Reportar” en la ficha.</p>
       <nav class="site-footer__links" aria-label="Información">
@@ -431,7 +523,7 @@
         <a href="#ayuda-urgente">Ayuda urgente</a>
         <a href="privacidad.html">Privacidad y términos</a>
       </nav>
-      <p class="site-footer__copy">© <span id="year"></span> Ariadna</p>
+      <p class="site-footer__copy">© <span id="year"></span> Red Ariadna</p>
     </div>
 
     <div class="nb-credit-wrap"><!-- Crédito de diseño web: Lic. Nicolás Bongiorno -->
@@ -481,7 +573,7 @@
           </div>
           <div class="field">
             <label for="pref-msg">Mensaje inicial</label>
-            <textarea id="pref-msg" rows="3" maxlength="400" placeholder="Hola, te escribo desde Ariadna. Quería consultar por un turno."></textarea>
+            <textarea id="pref-msg" rows="3" maxlength="400" placeholder="Hola, te escribo desde Red Ariadna. Quería consultar por un turno."></textarea>
             <small class="field__hint">Queda guardado sólo en tu celular o compu. Evitá poner datos sensibles.</small>
           </div>
           <button type="submit" class="btn btn-primary">Guardar preferencias</button>
@@ -714,14 +806,14 @@
   <!-- Instrucciones iOS -->
   <dialog id="dlg-ios" class="dialog dialog--small" aria-labelledby="ios-title">
     <div class="dialog__head">
-      <h2 id="ios-title">Instalar Ariadna</h2>
+      <h2 id="ios-title">Instalar Red Ariadna</h2>
       <button type="button" class="dialog__close" data-close aria-label="Cerrar">×</button>
     </div>
     <div class="dialog__body">
       <ol class="ios-steps">
         <li>Tocá el botón <strong>Compartir</strong> <svg class="i" aria-hidden="true"><use href="#i-share"/></svg> de Safari.</li>
         <li>Elegí <strong>“Agregar a inicio”</strong>.</li>
-        <li>Listo: Ariadna queda como una app en tu pantalla.</li>
+        <li>Listo: Red Ariadna queda como una app en tu pantalla.</li>
       </ol>
     </div>
   </dialog>

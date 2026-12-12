@@ -39,7 +39,7 @@ export function createMap(L, el, { center = MAP_CENTER, zoom = MAP_ZOOM } = {}) 
 
 export function terracottaIcon(L) {
   return L.divIcon({
-    className: "",
+    className: "pin-node",
     iconSize: [30, 40],
     iconAnchor: [15, 38],
     popupAnchor: [0, -34],

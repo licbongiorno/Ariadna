@@ -56,7 +56,7 @@ export function whatsappLink(numero, { nombreProf = "", nombrePaciente = "", men
   if (!n) return "";
   const saludo = nombreProf ? `Hola ${nombreProf.split(" ")[0]}` : "Hola";
   const yo = nombrePaciente ? `, soy ${nombrePaciente}` : "";
-  const cuerpo = mensaje?.trim() || "Te escribo desde Ariadna (Red de Salud Mental Paravachasca). Quería consultar por un turno.";
+  const cuerpo = mensaje?.trim() || "Te escribo desde Red Ariadna (Salud Mental Paravachasca). Quería consultar por un turno.";
   return `https://wa.me/${n}?text=${encodeURIComponent(`${saludo}${yo}. ${cuerpo}`)}`;
 }
 
