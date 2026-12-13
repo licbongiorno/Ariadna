@@ -31,6 +31,14 @@
   ],
   "rewrites": [
     {
+      "source": "/aprender",
+      "destination": "/api/aprender"
+    },
+    {
+      "source": "/aprender/:slug",
+      "destination": "/api/aprender?slug=:slug"
+    },
+    {
       "source": "/p/:path*",
       "destination": "/api/perfil?path=:path*"
     },

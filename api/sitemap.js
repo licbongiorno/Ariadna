@@ -1,4 +1,5 @@
 // GET /sitemap.xml → inicio, perfiles, páginas por profesión/zona y páginas informativas
+import { ARTICULOS } from "../js/aprender.js";
 import { listProfesionales, SITE } from "./_lib/firestore.js";
 import { profilePath } from "../js/utils.js";
 import { combinaciones, listadoPath } from "../js/seo.js";
@@ -14,6 +15,8 @@ export default async function handler(req, res) {
     ...combinaciones(profs).map(({ prof, zona }) => `<url><loc>${x(SITE + listadoPath(prof.slug, zona?.slug))}</loc><changefreq>weekly</changefreq><priority>${zona ? "0.7" : "0.8"}</priority></url>`),
     `<url><loc>${SITE}/sumate</loc><changefreq>monthly</changefreq><priority>0.5</priority></url>`,
     `<url><loc>${SITE}/sobre</loc><changefreq>yearly</changefreq><priority>0.4</priority></url>`,
+    `<url><loc>${SITE}/aprender</loc><changefreq>monthly</changefreq><priority>0.6</priority></url>`,
+    ...ARTICULOS.map((x) => `<url><loc>${SITE}/aprender/${x.slug}</loc><changefreq>monthly</changefreq><priority>0.6</priority></url>`),
     `<url><loc>${SITE}/privacidad.html</loc><changefreq>yearly</changefreq><priority>0.3</priority></url>`
   ];
   res.setHeader("Content-Type", "application/xml; charset=utf-8");
