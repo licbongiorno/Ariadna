@@ -1,16 +1,20 @@
 #!/usr/bin/env python3
-"""Publica una entrada de difusion/cola.json en Instagram (red.ariadna) y en la
-página de Facebook Red Ariadna.
+"""Publica una entrada de difusion/cola.json en Instagram (red.ariadna), en la
+página de Facebook Red Ariadna y en la ficha de Google (sección Novedades).
 
-Uso:  python3 difusion/publicar.py difusion/cola.json conoce-1 [instagram|facebook]
-      (sin el último argumento publica en las dos)
+Uso:  python3 difusion/publicar.py difusion/cola.json conoce-1 [instagram|facebook|google]
+      (sin el último argumento publica en las tres)
+
+Google se publica a través de un escenario de Make. Su dirección y su clave no
+están en el repositorio (el sitio sirve estos archivos): se leen de las
+variables GBP_HOOK y GBP_TOKEN. Sin ellas, Google se saltea con un aviso.
 
 La clave de Meta no está en el código: el proxy del entorno la agrega a las
 llamadas a graph.facebook.com. Las imágenes tienen que estar publicadas en el
 sitio (Instagram las descarga desde una dirección pública y sólo acepta JPEG).
 Una entrada con varias imágenes se publica como carrusel (máximo 10).
 """
-import json, subprocess, sys, time
+import json, os, re, subprocess, sys, time
 
 IG = "17841459545803320"            # Instagram red.ariadna
 PAGE = "1457236040814114"           # Página de Facebook Red Ariadna
@@ -100,16 +104,55 @@ def publicar_facebook(item):
     return call("GET", f"/{pid}?fields=permalink_url").get("permalink_url"), False
 
 
+def google_texto(texto):
+    """Adapta el texto de Instagram a Google: sin hashtags ni 'link en la bio', máx. 1500."""
+    t = re.sub(r"(?m)^\s*(#\S+\s*)+$", "", texto)
+    t = re.sub(r"\s*\(link en la bio\)", "", t)
+    t = re.sub(r"\n{3,}", "\n\n", t).strip()
+    return t if len(t) <= 1500 else t[:1490].rsplit(" ", 1)[0] + "…"
+
+
+def google_url(texto):
+    m = re.search(r"(?:https?://)?(?:www\.)?redariadna\.com\.ar(/[\w\-/]*)?", texto)
+    return "https://www.redariadna.com.ar" + ((m.group(1) or "/") if m else "/")
+
+
+def make(datos):
+    hook, token = os.environ.get("GBP_HOOK"), os.environ.get("GBP_TOKEN")
+    if not hook or not token:
+        raise RuntimeError("faltan GBP_HOOK y GBP_TOKEN (dirección y clave del escenario de Make)")
+    out = subprocess.run(["curl", "-s", "-m", "120", "-X", "POST", hook, "-H", "Content-Type: application/json",
+                          "--data-binary", json.dumps(dict(datos, token=token))],
+                         capture_output=True, text=True).stdout
+    try:
+        return json.loads(out)
+    except ValueError:
+        raise RuntimeError(f"respuesta inesperada de Make: {out[:200]}")
+
+
+def publicar_google(item):
+    """Ficha de Google: una sola imagen (la primera), el texto y un botón 'Más información'."""
+    texto = google_texto(item["texto"])
+    for p in make({"accion": "listar"}):
+        if (p.get("summary") or "").strip()[:60] == texto[:60]:
+            return p.get("searchUrl"), True
+    r = make({"accion": "publicar", "title": item["id"], "summary": texto,
+              "url": google_url(item["texto"]), "image": item["imagenes"][0]})
+    if not r.get("name"):
+        raise RuntimeError(f"Google no confirmó la publicación: {r}")
+    return r.get("searchUrl"), False
+
+
 if __name__ == "__main__":
     cola_path, item_id = sys.argv[1], sys.argv[2]
-    destinos = sys.argv[3:] or ["instagram", "facebook"]
+    destinos = sys.argv[3:] or ["instagram", "facebook", "google"]
     cola = json.load(open(cola_path))
     item = next(x for x in cola if x["id"] == item_id)
     error = False
-    for nombre, fn in (("instagram", publicar), ("facebook", publicar_facebook)):
+    for nombre, fn in (("instagram", publicar), ("facebook", publicar_facebook), ("google", publicar_google)):
         if nombre not in destinos:
             continue
-        try:  # si falla una red, la otra se publica igual
+        try:  # si falla una red, las otras se publican igual
             link, repetido = fn(item)
             print(f"{nombre.upper()}: " + ("YA ESTABA PUBLICADO: " if repetido else "PUBLICADO: ") + str(link), flush=True)
         except Exception as e:
