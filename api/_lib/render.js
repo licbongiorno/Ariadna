@@ -146,6 +146,10 @@ export const footer = () => `
         <a href="/sobre">Sobre Ariadna</a>
         <a href="/privacidad.html">Privacidad y términos</a>
       </nav>
+      <nav class="site-footer__social" aria-label="Redes sociales de Red Ariadna">
+        <a href="https://www.instagram.com/red.ariadna/" target="_blank" rel="noopener me"><svg viewBox="0 0 24 24" aria-hidden="true"><g fill="none" stroke="currentColor" stroke-width="2"><rect x="3" y="3" width="18" height="18" rx="5"/><circle cx="12" cy="12" r="4"/><circle cx="17.5" cy="6.5" r="1" fill="currentColor"/></g></svg><span>Instagram</span></a>
+        <a href="https://www.facebook.com/Red.Ariadna/" target="_blank" rel="noopener me"><svg viewBox="0 0 24 24" aria-hidden="true"><path fill="none" stroke="currentColor" stroke-width="2" stroke-linejoin="round" d="M14 8h3V4h-3a4 4 0 0 0-4 4v3H7v4h3v6h4v-6h3l1-4h-4V8Z"/></svg><span>Facebook</span></a>
+      </nav>
     </div>
   </footer>`;
 
