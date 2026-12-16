@@ -13,7 +13,7 @@ Sitio: https://www.redariadna.com.ar/ (la dirección vieja ariadna-delta.vercel.
 - **Páginas por profesión y zona** (`/psicologos/alta-gracia`, `/psiquiatras`, `/salud-mental/online`…): se generan solas con los profesionales cargados, entran al `sitemap.xml` cuando tienen al menos una persona y se enlazan desde el inicio ("Explorá por profesión y zona").
 - **Foto de perfil gratis**: se recorta y achica en el celular (JPEG de ~10–60 KB) y se guarda en Firestore; la sirve `/foto/ID.jpg` con caché. No requiere Firebase Storage ni el plan pago.
 - **"Acepta pacientes nuevos"**: cada profesional puede marcar "Sin turnos por ahora"; la ficha lo muestra y pasa al final del listado.
-- **Guía "¿No sabés por dónde empezar?"**: 3 preguntas (para quién, qué le pasa, cómo prefiere la atención) que sugieren la profesión y aplican los filtros.
+- **Guía "¿No sabés por dónde empezar?"**: 5 preguntas (para quién, qué pasa, cuánto afecta, qué ayuda imagina, cómo prefiere la atención) que puntúan las 7 profesiones y sugieren una principal y, si corresponde, otras para sumar, cada una con su botón para ver los resultados.
 - **Sumate a la red** (`/sumate`): beneficios, pasos, preguntas frecuentes y **kit de difusión** con mensajes listos (colegas, colegios profesionales, comunidad), link de invitación personalizado y flyers con QR (historia y A4).
 - **Sobre Ariadna** (`/sobre`): el mito del hilo, los valores de la red, quién la impulsa y contacto.
 - **Compartir y QR**: WhatsApp, Facebook, X, Telegram, LinkedIn, email o copiar link; **código QR** con el logo y **tarjeta para imprimir o subir a historias**.

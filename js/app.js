@@ -1381,88 +1381,162 @@ async function updateFlag(id, field) {
 
 
 // ------------------------------------------------------------
-// Guía "¿No sabés por dónde empezar?" (3 preguntas → filtros)
+// Guía "¿No sabés por dónde empezar?" (preguntas → una o más profesiones)
 // ------------------------------------------------------------
+// Cada respuesta suma puntos a una o más profesiones; el resultado muestra la principal
+// y, si corresponde, las que conviene sumar (resultados combinados).
+const PSI = "Psicólogo/a", PSQ = "Psiquiatra", AT = "Acompañante Terapéutico", PP = "Psicopedagogo/a",
+  TO = "Terapista Ocupacional", ART = "Arteterapeuta", DAI = "DAI";
+const CHICOS = ["ninos", "adolescentes"];
 const GUIA = [
   { key: "para", q: "¿Para quién es la consulta?", opts: [
-    ["adultos", "Para mí (adulto/a)"], ["adolescentes", "Para un/a adolescente"], ["ninos", "Para un niño o niña"],
-    ["terceraEdad", "Para una persona mayor"], ["pareja", "Para una pareja"], ["familia", "Para la familia"]] },
-  { key: "que", q: "¿Qué está pasando?", hint: "Elegí lo que más se parezca. No hace falta tener un diagnóstico.", opts: [
-    ["ansiedad", "Ansiedad, estrés o ataques de pánico"], ["animo", "Tristeza, desánimo o falta de ganas"], ["duelo", "Una pérdida o un duelo"],
-    ["vinculos", "Conflictos en la pareja, la familia o el trabajo"], ["consumo", "Consumo de alcohol u otras sustancias"],
-    ["aprendizaje", "Dificultades en la escuela o el aprendizaje"], ["inclusion", "Apoyo para la inclusión escolar (DAI, MAI)"],
-    ["autonomia", "Ganar autonomía en las actividades diarias"], ["arte", "Expresarme a través del arte"], ["medicacion", "Necesito evaluar medicación o un diagnóstico"],
-    ["acompanamiento", "Necesito acompañamiento en la vida diaria"], ["nose", "No sé bien, quiero hablar con alguien"]] },
+    { v: "adultos", t: "Para mí (adulto/a)" }, { v: "adolescentes", t: "Para un/a adolescente" }, { v: "ninos", t: "Para un niño o niña" },
+    { v: "terceraEdad", t: "Para una persona mayor" }, { v: "pareja", t: "Para una pareja" }, { v: "familia", t: "Para la familia" }] },
+  { key: "que", multi: 3, q: "¿Qué está pasando?", hint: "Podés elegir hasta 3. No hace falta tener un diagnóstico.", opts: [
+    { v: "ansiedad", t: "Ansiedad, estrés o ataques de pánico", s: { [PSI]: 3, [PSQ]: 1 } },
+    { v: "animo", t: "Tristeza, desánimo o falta de ganas", s: { [PSI]: 3, [PSQ]: 1 } },
+    { v: "duelo", t: "Una pérdida o un duelo", s: { [PSI]: 3, [ART]: 1 } },
+    { v: "vinculos", t: "Conflictos en la pareja, la familia o el trabajo", s: { [PSI]: 3 } },
+    { v: "sueno", t: "Problemas para dormir, comer o concentrarse", s: { [PSI]: 2, [PSQ]: 2 } },
+    { v: "consumo", t: "Consumo de alcohol u otras sustancias", s: { [PSI]: 2, [PSQ]: 2, [AT]: 2 } },
+    { v: "crisis", t: "Una crisis fuerte, escuchar voces o ideas muy raras", s: { [PSQ]: 4, [AT]: 2, [PSI]: 1 }, urgente: true },
+    { v: "aprendizaje", t: "Dificultades en la escuela o para aprender", para: ["ninos", "adolescentes", "adultos"], s: { [PP]: 4, [PSI]: 1, [TO]: 1 } },
+    { v: "desarrollo", t: "Dudas sobre el desarrollo (lenguaje, atención, TEA, TDAH)", para: CHICOS, s: { [PSQ]: 2, [PP]: 2, [TO]: 2, [PSI]: 1 } },
+    { v: "conducta", t: "Berrinches, conducta o dificultad para relacionarse", para: CHICOS, s: { [PSI]: 3, [PP]: 1, [TO]: 1 } },
+    { v: "sensorial", t: "Le molestan ruidos o texturas, o le cuesta coordinar movimientos", para: CHICOS, s: { [TO]: 4 } },
+    { v: "inclusion", t: "Apoyo para la inclusión escolar (DAI, MAI, CUD)", para: CHICOS, s: { [DAI]: 4, [PP]: 1 } },
+    { v: "memoria", t: "Olvidos, desorientación o deterioro", para: ["terceraEdad", "adultos"], s: { [PSQ]: 2, [TO]: 2, [AT]: 1, [PSI]: 1 } },
+    { v: "autonomia", t: "Ganar autonomía en las actividades diarias", s: { [TO]: 4, [AT]: 1 } },
+    { v: "palabras", t: "Cuesta poner en palabras lo que se siente", s: { [ART]: 3, [PSI]: 1 } },
+    { v: "medicacion", t: "Ya hay un diagnóstico o una medicación para revisar", s: { [PSQ]: 4 } },
+    { v: "nose", t: "No sé bien, quiero hablar con alguien", s: { [PSI]: 2 } }] },
+  { key: "impacto", q: "¿Cuánto afecta el día a día?", opts: [
+    { v: "leve", t: "Molesta, pero se puede seguir con la rutina", s: { [PSI]: 1, [ART]: 1 } },
+    { v: "medio", t: "Cuesta bastante sostener el trabajo, la escuela o la casa", s: { [PSI]: 1, [PSQ]: 1, [TO]: 1, [PP]: 1 } },
+    { v: "alto", t: "Casi no se pueden hacer las cosas o hace falta alguien cerca", s: { [PSQ]: 2, [AT]: 2, [TO]: 1 } },
+    { v: "tratamiento", t: "Ya hay un tratamiento y se busca sumar apoyo", s: { [AT]: 2, [TO]: 1, [DAI]: 1, [ART]: 1 } }] },
+  { key: "ayuda", multi: 2, q: "¿Qué tipo de ayuda te imaginás?", hint: "Podés elegir hasta 2.", opts: [
+    { v: "hablar", t: "Un espacio para hablar y entender lo que pasa", s: { [PSI]: 3 } },
+    { v: "evaluar", t: "Una evaluación o un diagnóstico", s: { [PSQ]: 2, [PP]: 2, [PSI]: 1 } },
+    { v: "medicacion", t: "Saber si hace falta medicación", s: { [PSQ]: 3 } },
+    { v: "practico", t: "Trabajo práctico con rutinas, actividades y habilidades", s: { [TO]: 3, [PP]: 1 } },
+    { v: "compania", t: "Alguien que acompañe en la casa, la calle o la escuela", s: { [AT]: 3, [DAI]: 2 } },
+    { v: "expresar", t: "Expresarse con arte, juego o movimiento", s: { [ART]: 3 } },
+    { v: "nose", t: "No sé, que me orienten", s: {} }] },
   { key: "como", q: "¿Cómo preferís la atención?", opts: [
-    ["presencial", "En consultorio"], ["online", "Online (videollamada)"], ["domicilio", "A domicilio"], ["", "Me da igual"]] }
+    { v: "presencial", t: "En consultorio" }, { v: "online", t: "Online (videollamada)" }, { v: "domicilio", t: "A domicilio" }, { v: "", t: "Me da igual" }] }
 ];
-const GUIA_RESULT = {
-  ansiedad: { cat: "Psicólogo/a", q: "ansiedad", txt: "La psicología es un buen primer paso para la ansiedad y el estrés. Si los síntomas son muy intensos, la psiquiatría puede sumarse." },
-  animo: { cat: "Psicólogo/a", q: "depresion", txt: "Empezar por psicología ayuda a poner en palabras lo que pasa. Si hay mucha angustia o ideas de hacerte daño, llamá al 0800 999 0091." },
-  duelo: { cat: "Psicólogo/a", q: "duelo", txt: "Atravesar un duelo con acompañamiento profesional hace la diferencia. La psicología es el espacio indicado." },
-  vinculos: { cat: "Psicólogo/a", q: "", txt: "La psicología trabaja los vínculos de pareja, familia o trabajo, también en formato de pareja o familiar." },
-  consumo: { cat: "", q: "adicciones", txt: "El consumo problemático se trabaja con psicología y, a veces, con psiquiatría o acompañamiento terapéutico." },
-  aprendizaje: { cat: "Psicopedagogo/a", q: "", txt: "La psicopedagogía evalúa y acompaña las dificultades de aprendizaje y escolares." },
-  inclusion: { cat: "DAI", q: "", txt: "La DAI (docente de apoyo a la inclusión, también llamada MAI o maestra integradora) acompaña dentro del aula, junto con la escuela, la familia y los profesionales tratantes." },
-  autonomia: { cat: "Terapista Ocupacional", q: "", txt: "La terapia ocupacional trabaja las actividades de todos los días (vestirse, comer, jugar, escribir, organizarse) para hacerlas con más autonomía." },
-  arte: { cat: "Arteterapeuta", q: "", txt: "La arteterapia usa el arte para expresar y elaborar lo que cuesta poner en palabras." },
-  medicacion: { cat: "Psiquiatra", q: "", txt: "La psiquiatría es la especialidad médica que diagnostica y, si hace falta, indica medicación." },
-  acompanamiento: { cat: "Acompañante Terapéutico", q: "", txt: "El acompañamiento terapéutico sostiene en la vida cotidiana, en coordinación con el equipo tratante." },
-  nose: { cat: "Psicólogo/a", q: "", txt: "Ante la duda, una primera entrevista con psicología ayuda a ordenar qué necesitás." }
+const GUIA_TXT = {
+  [PSI]: "Un espacio para poner en palabras lo que pasa: ansiedad, ánimo, duelos, vínculos. También en formato de pareja o familiar.",
+  [PSQ]: "La especialidad médica que diagnostica y, si hace falta, indica medicación. Suele trabajar junto con psicología.",
+  [PP]: "Evalúa y acompaña las dificultades para aprender y lo que pasa en la escuela.",
+  [TO]: "Trabaja las actividades de todos los días (vestirse, comer, jugar, escribir, organizarse) para hacerlas con más autonomía.",
+  [ART]: "Usa el arte para expresar y elaborar lo que cuesta poner en palabras.",
+  [AT]: "Sostiene en la vida cotidiana (casa, calle, escuela), en coordinación con el equipo tratante.",
+  [DAI]: "La DAI (también llamada MAI o maestra integradora) acompaña dentro del aula, junto con la escuela, la familia y los profesionales."
 };
-let guiaStep = 0, guiaAns = {};
+let guiaStep = 0, guiaAns = {}, guiaFilters = [];
+
+const guiaOpts = (g) => g.opts.filter((o) => !o.para || o.para.includes(guiaAns.para));
+const guiaVals = (key) => [].concat(guiaAns[key] ?? []);
+
+function guiaScores() {
+  const score = {};
+  const add = (s = {}) => Object.entries(s).forEach(([c, v]) => { score[c] = (score[c] || 0) + v; });
+  GUIA.forEach((g) => guiaVals(g.key).forEach((v) => add(g.opts.find((o) => o.v === v)?.s)));
+  const chicos = CHICOS.includes(guiaAns.para);
+  if (!chicos) delete score[DAI];                       // la DAI trabaja en la escuela
+  if (chicos && score[PP]) score[PP] += 1;
+  if (guiaAns.para === "terceraEdad") [AT, TO].forEach((c) => { if (score[c]) score[c] += 1; });
+  if (["pareja", "familia"].includes(guiaAns.para)) score[PSI] = (score[PSI] || 0) + 2;
+  if (!Object.keys(score).length) score[PSI] = 1;
+  const orden = CATEGORIAS.map((c) => c.value);          // desempate: el orden habitual
+  const ranking = Object.entries(score).filter(([, v]) => v > 0)
+    .sort((a, b) => b[1] - a[1] || orden.indexOf(a[0]) - orden.indexOf(b[0]));
+  const top = ranking[0][1];
+  return ranking.filter(([, v], i) => i === 0 || v >= Math.max(3, top * 0.5)).slice(0, 3).map(([c]) => c);
+}
+
+/** Filtros para una profesión: si no hay nadie, los va aflojando. */
+function guiaBuscar(cat, activos) {
+  const para = guiaAns.para;
+  const base = { q: "", cat: "", mod: "", pub: "", fmt: "", loc: "", obra: "", extra: "" };
+  const f0 = { ...base, cat, pub: ["ninos", "adolescentes", "adultos", "terceraEdad"].includes(para) ? para : "",
+    fmt: cat === PSI && ["pareja", "familia"].includes(para) ? para : "", mod: guiaAns.como || "" };
+  for (const f of [f0, { ...f0, mod: "" }, { ...f0, pub: "", fmt: "" }, { ...base, cat }]) {
+    const n = filterProfesionales(activos, f).length;
+    if (n) return { f, n };
+  }
+  return { f: { ...base, cat }, n: 0 };
+}
 
 function renderGuia() {
   const body = $("#guia-body");
   if (guiaStep < GUIA.length) {
-    const g = GUIA[guiaStep];
+    const g = GUIA[guiaStep], opts = guiaOpts(g);
+    if (g.multi) guiaAns[g.key] = guiaVals(g.key).filter((v) => opts.some((o) => o.v === v));
+    const sel = guiaVals(g.key);
     body.innerHTML = `<div class="guia__progress" aria-hidden="true">${GUIA.map((_, i) => `<span class="${i <= guiaStep ? "is-on" : ""}"></span>`).join("")}</div>
       <p class="guia__step">Pregunta ${guiaStep + 1} de ${GUIA.length}</p>
       <h3 class="guia__q" tabindex="-1">${esc(g.q)}</h3>
       ${g.hint ? `<p class="field__hint">${esc(g.hint)}</p>` : ""}
-      <div class="guia__opts">${g.opts.map(([v, label]) => `<button type="button" class="guia__opt" data-guia-val="${esc(v)}">${esc(label)}</button>`).join("")}</div>
+      <div class="guia__opts">${opts.map((o) => `<button type="button" class="guia__opt" data-guia-val="${esc(o.v)}"${g.multi ? ` aria-pressed="${sel.includes(o.v)}"` : ""}>${esc(o.t)}</button>`).join("")}</div>
       <div class="guia__foot">${guiaStep ? `<button type="button" class="btn btn-ghost btn-sm" data-guia-back>← Volver</button>` : "<span></span>"}
+      ${g.multi ? `<button type="button" class="btn btn-primary btn-sm" data-guia-next${sel.length ? "" : " disabled"}>Siguiente →</button>` : ""}
       <p class="guia__urgent">¿Es una urgencia? <a href="tel:08009990091">0800 999 0091</a></p></div>`;
     body.querySelector(".guia__q").focus();
     return;
   }
-  // Resultado: arma los filtros y, si no hay nadie, los va aflojando.
-  const r = GUIA_RESULT[guiaAns.que] || GUIA_RESULT.nose;
-  const para = guiaAns.para;
-  const base = { q: "", cat: "", mod: "", pub: "", fmt: "", loc: "", obra: "", extra: "" };
-  const intentos = [
-    { ...base, cat: r.cat, q: r.q, pub: ["ninos", "adolescentes", "adultos", "terceraEdad"].includes(para) ? para : "", fmt: ["pareja", "familia"].includes(para) ? para : "", mod: guiaAns.como || "" },
-  ];
-  intentos.push({ ...intentos[0], q: "" });
-  intentos.push({ ...intentos[1], mod: "" });
-  intentos.push({ ...intentos[2], pub: "", fmt: "" });
-  intentos.push({ ...base, cat: r.cat });
   const activos = state.all.filter((p) => p.activo);
-  let elegido = intentos[intentos.length - 1], n = 0;
-  for (const f of intentos) { n = filterProfesionales(activos, f).length; if (n) { elegido = f; break; } }
-  const catInfo = CATEGORIAS.find((c) => c.value === elegido.cat);
+  const cats = guiaScores();
+  const res = cats.map((cat) => ({ cat, ...guiaBuscar(cat, activos) }));
+  guiaFilters = res.map((r) => r.f);
+  const label = (cat) => { const l = CATEGORIAS.find((c) => c.value === cat)?.label || cat; return l.charAt(0).toUpperCase() + l.slice(1); };
+  const enFrase = (cat) => cat === DAI ? "una DAI (apoyo a la inclusión)" : label(cat).toLowerCase();
+  const urgente = guiaVals("que").some((v) => GUIA[1].opts.find((o) => o.v === v)?.urgente);
+  const card = (r, i) => `<div class="guia__rec${i ? "" : " is-main"}">
+      <div class="guia__rec-head"><h4>${esc(label(r.cat))}</h4>
+        <span class="guia__rec-n">${r.n ? `${r.n} ${r.n === 1 ? "profesional" : "profesionales"}` : "Aún sin fichas"}</span></div>
+      <p>${esc(GUIA_TXT[r.cat] || "")}</p>
+      ${r.n ? `<button type="button" class="btn ${i ? "btn-outline" : "btn-primary"} btn-sm" data-guia-ver="${i}">Ver ${r.cat === DAI ? "DAI" : esc(label(r.cat).toLowerCase())}</button>` : ""}
+    </div>`;
+  const algunos = res.some((r) => r.n);
   body.innerHTML = `<div class="guia__result">
       <p class="guia__step">Nuestra sugerencia</p>
-      <h3 class="guia__q" tabindex="-1">${catInfo ? `Empezá por ${esc(catInfo.label.toLowerCase().replace(/^\w/, (c) => c.toUpperCase()))}` : "Estos profesionales pueden ayudarte"}</h3>
-      <p>${esc(r.txt)}</p>
-      <p class="guia__count">${n ? `Encontramos <b>${n}</b> ${n === 1 ? "profesional" : "profesionales"} para vos.` : "Todavía no hay profesionales con ese perfil en la red. Te mostramos el listado completo."}</p>
+      <h3 class="guia__q" tabindex="-1">${res.length > 1 ? `Empezá por ${esc(enFrase(res[0].cat))} y sumá ${res.slice(1).map((r) => esc(enFrase(r.cat))).join(" o ")}` : `Empezá por ${esc(enFrase(res[0].cat))}`}</h3>
+      ${urgente ? `<p class="guia__alert">Si hay riesgo para vos o para otra persona, no esperes: llamá al <a href="tel:08009990091">0800 999 0091</a>, al 107 o al 911, o acercate a la guardia más cercana.</p>` : ""}
+      ${res.length > 1 ? `<p>Estas profesiones muchas veces trabajan juntas. Podés empezar por la primera: quien te atienda te va a orientar con el resto.</p>` : ""}
+      <div class="guia__recs">${res.map(card).join("")}</div>
       <div class="guia__actions">
-        <button type="button" class="btn btn-primary btn-lg" data-guia-ver>Ver ${n ? "los resultados" : "el listado"}</button>
+        ${algunos ? "" : `<button type="button" class="btn btn-primary btn-sm" data-guia-ver="todos">Ver el listado completo</button>`}
         <button type="button" class="btn btn-ghost btn-sm" data-guia-restart>Empezar de nuevo</button>
       </div>
       <p class="field__hint">Es una orientación general, no reemplaza una consulta. Si estás en riesgo, llamá al <a href="tel:08009990091">0800 999 0091</a>, al 107 o al 911.</p>
     </div>`;
-  body.dataset.filters = JSON.stringify(n ? elegido : base);
   body.querySelector(".guia__q").focus();
 }
 
 $("#guia-body").addEventListener("click", (e) => {
   const opt = e.target.closest("[data-guia-val]");
-  if (opt) { guiaAns[GUIA[guiaStep].key] = opt.dataset.guiaVal; guiaStep++; renderGuia(); return; }
+  if (opt) {
+    const g = GUIA[guiaStep], v = opt.dataset.guiaVal;
+    if (!g.multi) { guiaAns[g.key] = v; guiaStep++; renderGuia(); return; }
+    let sel = guiaVals(g.key);
+    const excl = (x) => x === "nose";                    // "No sé" no se combina con otras
+    if (sel.includes(v)) sel = sel.filter((x) => x !== v);
+    else if (excl(v)) sel = [v];
+    else { sel = sel.filter((x) => !excl(x)); if (sel.length < g.multi) sel.push(v); else return toast(`Podés elegir hasta ${g.multi}.`); }
+    guiaAns[g.key] = sel;
+    $("#guia-body").querySelectorAll("[data-guia-val]").forEach((b) => b.setAttribute("aria-pressed", sel.includes(b.dataset.guiaVal)));
+    $("#guia-body [data-guia-next]").disabled = !sel.length;
+    return;
+  }
+  if (e.target.closest("[data-guia-next]")) { guiaStep++; renderGuia(); return; }
   if (e.target.closest("[data-guia-back]")) { guiaStep = Math.max(0, guiaStep - 1); renderGuia(); return; }
   if (e.target.closest("[data-guia-restart]")) { guiaStep = 0; guiaAns = {}; renderGuia(); return; }
-  if (e.target.closest("[data-guia-ver]")) {
-    const f = JSON.parse($("#guia-body").dataset.filters || "{}");
+  const ver = e.target.closest("[data-guia-ver]");
+  if (ver) {
+    const f = guiaFilters[+ver.dataset.guiaVer] || {};
     state.filters = { q: "", cat: "", mod: "", pub: "", fmt: "", loc: "", obra: "", extra: "", ...f };
     $("#input-search").value = state.filters.q; $("#btn-clear-search").hidden = !state.filters.q;
     $("#f-categoria").value = state.filters.cat; $("#f-modalidad").value = state.filters.mod;
@@ -1589,7 +1663,7 @@ loadProfesionales().then(() => {
     } else history.replaceState({}, "", location.pathname);
   }
   state.urlReady = true;
-  // Links directos desde otras páginas: /?pro=1 (crear ficha) y /?guia=1 (guía de 3 preguntas)
+  // Links directos desde otras páginas: /?pro=1 (crear ficha) y /?guia=1 (guía de orientación)
   if (params.get("pro") === "1" || params.get("guia") === "1") {
     const want = params.get("pro") === "1" ? "pro" : "guia";
     params.delete("pro"); params.delete("guia");
