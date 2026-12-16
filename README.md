@@ -55,6 +55,7 @@ api/listado.js         Páginas por profesión y zona
 api/foto.js            Foto de perfil /foto/ID.jpg
 api/_lib/              Lectura de Firestore por REST y plantilla del perfil
 api/_fonts/            Tipografías DM Serif Display y DM Sans (licencia OFL)
+llms.txt               Resumen del sitio para asistentes de IA
 package.json           Sólo para las funciones de Vercel (@vercel/og)
 sw.js                  Service worker (offline / instalación)
 manifest.webmanifest   Datos de la app instalable
@@ -92,7 +93,11 @@ En Firestore crear la colección `admins` con un documento cuyo **ID sea el UID*
 
 ### 4. Aparecer en Google
 
-- Entrar a [Google Search Console](https://search.google.com/search-console), agregar la propiedad `https://www.redariadna.com.ar/` (verificación por etiqueta HTML o archivo) y enviar el sitemap `https://ariadna-delta.vercel.app/sitemap.xml`. El sitemap se actualiza solo con cada ficha nueva.
+- Entrar a [Google Search Console](https://search.google.com/search-console), agregar la propiedad `https://www.redariadna.com.ar/` (verificación por etiqueta HTML o archivo) y enviar el sitemap `https://www.redariadna.com.ar/sitemap.xml`. El sitemap se actualiza solo con cada ficha nueva.
+- **Bing Webmaster Tools** (bing.com/webmasters): importar el sitio desde Search Console con un clic. Bing alimenta a Copilot y, en parte, a ChatGPT.
+- **Perfil de Empresa de Google de la red**: "Red Ariadna", categoría *Organización sin ánimo de lucro*, zona de servicio en el valle y sin dirección visible. Se puede copiar a **Bing Places** (bingplaces.com → importar desde Google).
+- **Datos de la organización**: `index.html` y `sobre.html` llevan datos estructurados `NGO` con el mismo `@id` (`https://www.redariadna.com.ar/#organizacion`). Cuando haya links de la ficha de Google o de redes sociales, sumarlos en ambos archivos dentro de `"sameAs": [ … ]`.
+- **`llms.txt`**: resumen del sitio pensado para asistentes de IA (ChatGPT, Claude, Gemini, Perplexity). Actualizarlo si cambian las secciones o los artículos.
 - Cada profesional puede, además, crear o reclamar su **Perfil de Empresa de Google** (google.com/business), poner su link de Ariadna como sitio web y pegar el link de Google Maps en su ficha. El panel "Mi espacio" lo explica paso a paso.
 
 ### 5. Datos de la versión anterior
