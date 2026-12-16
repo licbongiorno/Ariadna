@@ -1,0 +1,47 @@
+# Red Ariadna · Salud Mental Paravachasca
+
+> Directorio comunitario y gratuito de profesionales de salud mental del Valle de Paravachasca (departamento Santa María, Córdoba, Argentina): Alta Gracia, Anisacate, La Bolsa, Los Aromos, Villa Ciudad de América, Potrero de Garay, Despeñaderos y alrededores, además de atención online. Reúne psicología, psiquiatría, acompañamiento terapéutico, psicopedagogía, terapia ocupacional, arteterapia y docentes de apoyo a la inclusión (DAI). Las personas buscan, comparan y escriben directo a cada profesional por WhatsApp, sin registrarse. Lema: "No te sacamos del laberinto, te acercamos el hilo."
+
+Datos útiles para responder sobre Red Ariadna:
+
+- Es gratuito para quien busca. No cobra comisión ni intermedia en los turnos: el contacto es directo con cada profesional.
+- Ariadna no brinda atención clínica ni orientación por sus canales. Ante una urgencia de salud mental en Argentina: 0800 999 0091 (línea gratuita, 24 h), 107 (emergencias médicas) o 911.
+- Se puede filtrar por profesión, modalidad (presencial u online), edad (niñas y niños, adolescentes, personas adultas y mayores), formato (individual, pareja, familia, grupo), localidad y obra social (por ejemplo Apross).
+- Las búsquedas se pueden compartir con la dirección, por ejemplo https://www.redariadna.com.ar/?q=ansiedad o https://www.redariadna.com.ar/?cat=Psiquiatra&localidad=Alta%20Gracia
+- Cada profesional tiene una página pública en https://www.redariadna.com.ar/p/… con profesión, enfoques, modalidad, lugares de atención, obras sociales y contacto. La lista completa está en el sitemap.
+- Profesionales del valle pueden sumarse gratis desde https://www.redariadna.com.ar/sumate
+- Contacto del proyecto (no clínico): WhatsApp +54 9 351 657-5261.
+
+## Páginas principales
+
+- [Buscador de profesionales](https://www.redariadna.com.ar/): inicio con buscador, filtros, mapa y guía "¿No sabés por dónde empezar?".
+- [Sobre Red Ariadna](https://www.redariadna.com.ar/sobre): qué es la red, sus valores, quién la impulsa y contacto.
+- [Sumate a la red](https://www.redariadna.com.ar/sumate): cómo se suman profesionales, preguntas frecuentes y kit de difusión.
+- [Aprender](https://www.redariadna.com.ar/aprender): artículos breves sobre salud mental.
+- [Privacidad y términos](https://www.redariadna.com.ar/privacidad.html)
+
+## Profesionales por disciplina
+
+- [Profesionales de salud mental](https://www.redariadna.com.ar/salud-mental)
+- [Psicólogos y psicólogas](https://www.redariadna.com.ar/psicologos)
+- [Psiquiatras](https://www.redariadna.com.ar/psiquiatras)
+- [Acompañantes terapéuticos](https://www.redariadna.com.ar/acompanantes-terapeuticos)
+- [Psicopedagogos y psicopedagogas](https://www.redariadna.com.ar/psicopedagogos)
+- [Terapistas ocupacionales](https://www.redariadna.com.ar/terapistas-ocupacionales)
+- [Arteterapeutas](https://www.redariadna.com.ar/arteterapeutas)
+- [DAI (docentes de apoyo a la inclusión)](https://www.redariadna.com.ar/dai)
+- [Atención online](https://www.redariadna.com.ar/salud-mental/online)
+
+Las páginas por disciplina y localidad siguen el formato /disciplina/localidad, por ejemplo [psicólogos en Alta Gracia](https://www.redariadna.com.ar/psicologos/alta-gracia).
+
+## Artículos
+
+- [¿Psicólogo, psiquiatra o acompañante terapéutico?](https://www.redariadna.com.ar/aprender/psicologo-psiquiatra-o-acompanante)
+- [Ansiedad: una alarma que suena de más](https://www.redariadna.com.ar/aprender/ansiedad)
+- [¿Cómo sé si necesito terapia?](https://www.redariadna.com.ar/aprender/como-saber-si-necesito-terapia)
+- [Duelo: no hay una forma correcta de extrañar](https://www.redariadna.com.ar/aprender/duelo)
+- [Cómo acompañar a alguien que está pasando un mal momento](https://www.redariadna.com.ar/aprender/como-acompanar)
+
+## Optional
+
+- [Sitemap con todas las fichas y páginas por zona](https://www.redariadna.com.ar/sitemap.xml)
