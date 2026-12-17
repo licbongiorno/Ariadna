@@ -1,9 +1,13 @@
 #!/usr/bin/env python3
 """Publica una entrada de difusion/cola.json en Instagram (red.ariadna), en la
-página de Facebook Red Ariadna y en la ficha de Google (sección Novedades).
+página de Facebook Red Ariadna, en Threads (red.ariadna) y en la ficha de Google
+(sección Novedades).
 
-Uso:  python3 difusion/publicar.py difusion/cola.json conoce-1 [instagram|facebook|google]
-      (sin el último argumento publica en las tres)
+Uso:  python3 difusion/publicar.py difusion/cola.json conoce-1 [instagram|facebook|threads|google]
+      (sin el último argumento publica en todas)
+
+Las claves de Meta y de Threads no están en el código: el proxy del entorno las
+agrega a las llamadas a graph.facebook.com y graph.threads.net.
 
 Google se publica a través de un escenario de Make. Su dirección y su clave no
 están en el repositorio (el sitio sirve estos archivos): se leen de las
@@ -19,10 +23,11 @@ import json, os, re, subprocess, sys, time
 IG = "17841459545803320"            # Instagram red.ariadna
 PAGE = "1457236040814114"           # Página de Facebook Red Ariadna
 API = "https://graph.facebook.com/v21.0"
+THREADS = "https://graph.threads.net/v1.0"
 
 
-def call(method, path, data=None):
-    cmd = ["curl", "-s", "-X", method, API + path]
+def call(method, path, data=None, base=API):
+    cmd = ["curl", "-s", "-X", method, base + path]
     for k, v in (data or {}).items():
         cmd += ["--form-string", f"{k}={v}"]
     r = json.loads(subprocess.run(cmd, capture_output=True, text=True).stdout or "{}")
@@ -104,6 +109,71 @@ def publicar_facebook(item):
     return call("GET", f"/{pid}?fields=permalink_url").get("permalink_url"), False
 
 
+def th(method, path, data=None):
+    return call(method, path, data, base=THREADS)
+
+
+def threads_texto(texto, limite=500):
+    """Threads admite 500 caracteres: sin hashtags; si no entra, se recortan párrafos
+    del medio y se conservan el primero, el link y la línea de crisis."""
+    t = re.sub(r"(?m)^\s*(#\S+\s*)+$", "", texto)
+    t = re.sub(r"\s*\(link en la bio\)", "", t)
+    pars = [x.strip() for x in re.split(r"\n\s*\n", t) if x.strip()]
+    if len("\n\n".join(pars)) <= limite:
+        return "\n\n".join(pars)
+    fijos = {0} | {i for i, x in enumerate(pars) if "0800" in x}
+    con_link = [i for i, x in enumerate(pars) if "redariadna.com.ar" in x]
+    if con_link:
+        fijos.add(con_link[0])
+    elegidos = set(fijos)
+    for i, x in enumerate(pars):  # suma párrafos en orden mientras entren
+        if i not in elegidos and len("\n\n".join(pars[j] for j in sorted(elegidos | {i}))) <= limite:
+            elegidos.add(i)
+    out = "\n\n".join(pars[j] for j in sorted(elegidos))
+    return out if len(out) <= limite else out[:limite - 1].rsplit(" ", 1)[0] + "…"
+
+
+def th_esperar(cid):
+    for _ in range(30):
+        s = th("GET", f"/{cid}?fields=status,error_message")
+        if s.get("status") == "FINISHED":
+            return
+        if s.get("status") in ("ERROR", "EXPIRED"):
+            raise RuntimeError(f"contenedor {cid}: {s.get('status')} {s.get('error_message', '')}")
+        time.sleep(5)
+    raise RuntimeError(f"contenedor {cid}: no terminó de procesarse")
+
+
+def th_crear(data, intentos=4):
+    for k in range(intentos):
+        try:
+            cid = th("POST", "/me/threads", data)["id"]
+            th_esperar(cid)
+            return cid
+        except RuntimeError as e:
+            if k == intentos - 1:
+                raise
+            print(f"  reintento {k + 1}: {e}", flush=True)
+            time.sleep(30)
+
+
+def publicar_threads(item):
+    """Threads: una imagen o un carrusel (hasta 20), con el texto adaptado a 500 caracteres."""
+    texto = threads_texto(item["texto"])
+    previos = th("GET", "/me/threads?fields=text,permalink&limit=25").get("data", [])
+    previo = next((m.get("permalink") for m in previos if (m.get("text") or "").strip()[:60] == texto[:60]), None)
+    if previo:
+        return previo, True
+    imgs = item["imagenes"][:20]
+    if len(imgs) == 1:
+        cid = th_crear({"media_type": "IMAGE", "image_url": imgs[0], "text": texto})
+    else:
+        hijos = [th_crear({"media_type": "IMAGE", "image_url": u, "is_carousel_item": "true"}) for u in imgs]
+        cid = th_crear({"media_type": "CAROUSEL", "children": ",".join(hijos), "text": texto})
+    pid = th("POST", "/me/threads_publish", {"creation_id": cid})["id"]
+    return th("GET", f"/{pid}?fields=permalink").get("permalink"), False
+
+
 def google_texto(texto):
     """Adapta el texto de Instagram a Google: sin hashtags ni 'link en la bio', máx. 1500."""
     t = re.sub(r"(?m)^\s*(#\S+\s*)+$", "", texto)
@@ -145,11 +215,12 @@ def publicar_google(item):
 
 if __name__ == "__main__":
     cola_path, item_id = sys.argv[1], sys.argv[2]
-    destinos = sys.argv[3:] or ["instagram", "facebook", "google"]
+    destinos = sys.argv[3:] or ["instagram", "facebook", "threads", "google"]
     cola = json.load(open(cola_path))
     item = next(x for x in cola if x["id"] == item_id)
     error = False
-    for nombre, fn in (("instagram", publicar), ("facebook", publicar_facebook), ("google", publicar_google)):
+    for nombre, fn in (("instagram", publicar), ("facebook", publicar_facebook), ("threads", publicar_threads),
+                     ("google", publicar_google)):
         if nombre not in destinos:
             continue
         try:  # si falla una red, las otras se publican igual
