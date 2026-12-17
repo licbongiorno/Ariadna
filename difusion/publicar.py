@@ -1,9 +1,9 @@
 #!/usr/bin/env python3
 """Publica una entrada de difusion/cola.json en Instagram (red.ariadna), en la
 página de Facebook Red Ariadna, en Threads (red.ariadna) y en la ficha de Google
-(sección Novedades).
+(sección Novedades) y en la página de LinkedIn Red Ariadna.
 
-Uso:  python3 difusion/publicar.py difusion/cola.json conoce-1 [instagram|facebook|threads|google]
+Uso:  python3 difusion/publicar.py difusion/cola.json conoce-1 [instagram|facebook|threads|google|linkedin]
       (sin el último argumento publica en todas)
 
 Las claves de Meta y de Threads no están en el código: el proxy del entorno las
@@ -12,6 +12,9 @@ agrega a las llamadas a graph.facebook.com y graph.threads.net.
 Google se publica a través de un escenario de Make. Su dirección y su clave no
 están en el repositorio (el sitio sirve estos archivos): se leen de las
 variables GBP_HOOK y GBP_TOKEN. Sin ellas, Google se saltea con un aviso.
+
+La página de LinkedIn Red Ariadna se publica igual, con otro escenario de Make
+("Red Ariadna · LinkedIn"), cuya dirección y clave se leen de LI_HOOK y LI_TOKEN.
 
 La clave de Meta no está en el código: el proxy del entorno la agrega a las
 llamadas a graph.facebook.com. Las imágenes tienen que estar publicadas en el
@@ -187,10 +190,10 @@ def google_url(texto):
     return "https://www.redariadna.com.ar" + ((m.group(1) or "/") if m else "/")
 
 
-def make(datos):
-    hook, token = os.environ.get("GBP_HOOK"), os.environ.get("GBP_TOKEN")
+def make(datos, hook_var="GBP_HOOK", token_var="GBP_TOKEN"):
+    hook, token = os.environ.get(hook_var), os.environ.get(token_var)
     if not hook or not token:
-        raise RuntimeError("faltan GBP_HOOK y GBP_TOKEN (dirección y clave del escenario de Make)")
+        raise RuntimeError(f"faltan {hook_var} y {token_var} (dirección y clave del escenario de Make)")
     out = subprocess.run(["curl", "-s", "-m", "120", "-X", "POST", hook, "-H", "Content-Type: application/json",
                           "--data-binary", json.dumps(dict(datos, token=token))],
                          capture_output=True, text=True).stdout
@@ -213,14 +216,51 @@ def publicar_google(item):
     return r.get("searchUrl"), False
 
 
+def linkedin_plano(texto):
+    """Texto de LinkedIn sin hashtags ni menciones de Instagram ni 'link en la bio'
+    (sirve también para comparar con lo ya publicado)."""
+    t = re.sub(r"(?m)^\s*(#\S+\s*)+$", "", texto)
+    t = re.sub(r"\s*\(link en la bio\)", "", t)
+    t = re.sub(r"\s+@[\w.]+", "", t)
+    return re.sub(r"\n{3,}", "\n\n", t).strip()
+
+
+def linkedin_texto(texto, limite=2900):
+    """LinkedIn usa 'little text format': hay que escapar los símbolos reservados
+    o corta el texto. Los hashtags del final se convierten en hashtags de LinkedIn."""
+    tags = re.findall(r"#(\w+)", " ".join(re.findall(r"(?m)^\s*(?:#\S+\s*)+$", texto)))[:5]
+    t = linkedin_plano(texto)
+    if len(t) > limite:
+        t = t[:limite - 1].rsplit(" ", 1)[0] + "…"
+    t = re.sub(r"([\\|{}@\[\]()<>#*_~])", r"\\\1", t)
+    if tags:
+        t += "\n\n" + " ".join("{hashtag|\\#|%s}" % x for x in tags)
+    return t
+
+
+def publicar_linkedin(item):
+    """Página de LinkedIn Red Ariadna (vía Make): la primera imagen y el texto adaptado."""
+    li = lambda d: make(d, "LI_HOOK", "LI_TOKEN")
+    inicio = linkedin_plano(item["texto"])[:60]
+    for p in li({"accion": "listar"}):
+        # LinkedIn devuelve el texto escapado: se quitan las barras para comparar
+        if re.sub(r"\\(.)", r"\1", p.get("commentary") or "").strip()[:60] == inicio:
+            return f"https://www.linkedin.com/feed/update/{p['id']}/", True
+    r = li({"accion": "publicar", "title": item["id"], "alt": item.get("alt", "Red Ariadna"),
+            "content": linkedin_texto(item["texto"]), "image": item["imagenes"][0]})
+    if not r.get("id"):
+        raise RuntimeError(f"LinkedIn no confirmó la publicación: {r}")
+    return f"https://www.linkedin.com/feed/update/{r['id']}/", False
+
+
 if __name__ == "__main__":
     cola_path, item_id = sys.argv[1], sys.argv[2]
-    destinos = sys.argv[3:] or ["instagram", "facebook", "threads", "google"]
+    destinos = sys.argv[3:] or ["instagram", "facebook", "threads", "google", "linkedin"]
     cola = json.load(open(cola_path))
     item = next(x for x in cola if x["id"] == item_id)
     error = False
     for nombre, fn in (("instagram", publicar), ("facebook", publicar_facebook), ("threads", publicar_threads),
-                     ("google", publicar_google)):
+                     ("google", publicar_google), ("linkedin", publicar_linkedin)):
         if nombre not in destinos:
             continue
         try:  # si falla una red, las otras se publican igual
