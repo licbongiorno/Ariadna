@@ -73,10 +73,26 @@ export function formatWhatsApp(n) {
   return `+54 9 ${area} ${num.slice(0, num.length - 4)}-${num.slice(-4)}`;
 }
 
+// Títulos y siglas que no son parte del nombre ("Lic. María" → "María").
+const TITULOS = new Set(["lic", "licenciado", "licenciada", "lcda", "lcdo", "dr", "dra", "doctor", "doctora", "mg", "mgter", "mgtr",
+  "magister", "magíster", "prof", "profesor", "profesora", "psic", "psicologo", "psicóloga", "psicologa", "psicólogo", "ps", "psp",
+  "at", "to", "fono", "flga", "flgo", "esp", "sr", "sra", "srta"]);
+
+/** Primer nombre de pila, sin títulos y con mayúscula inicial: "LIC. NICOLÁS RAÚL" → "Nicolás". */
+export function primerNombre(nombre = "") {
+  for (const raw of String(nombre).trim().split(/\s+/)) {
+    const limpio = raw.replace(/[^\p{L}'-]/gu, "");
+    if (raw.includes(".") || limpio.length < 2 || TITULOS.has(limpio.toLowerCase())) continue;
+    return limpio.charAt(0).toLocaleUpperCase("es") + limpio.slice(1).toLocaleLowerCase("es");
+  }
+  return "";
+}
+
 export function whatsappLink(numero, { nombreProf = "", nombrePaciente = "", mensaje = "" } = {}) {
   const n = normalizeWhatsApp(numero);
   if (!n) return "";
-  const saludo = nombreProf ? `Hola ${nombreProf.split(" ")[0]}` : "Hola";
+  const pila = primerNombre(nombreProf);
+  const saludo = pila ? `Hola ${pila}` : "Hola";
   const yo = nombrePaciente ? `, soy ${nombrePaciente}` : "";
   const cuerpo = mensaje?.trim() || "Te escribo desde Red Ariadna (Salud Mental Paravachasca). Quería consultar por un turno.";
   return `https://wa.me/${n}?text=${encodeURIComponent(`${saludo}${yo}. ${cuerpo}`)}`;
@@ -109,7 +125,7 @@ export function initials(name) {
   return (parts[0][0] + parts[parts.length - 1][0]).toUpperCase();
 }
 
-const AVATAR_COLORS = ["#3b7d69", "#b86f4f", "#2c6a8a", "#6b5b95", "#2a6052", "#8a6a2f", "#4a6560"];
+const AVATAR_COLORS = ["#346f5d", "#9a5638", "#2c6a8a", "#6b5b95", "#2a6052", "#8a6a2f", "#4a6560"];
 export function avatarColor(seed) {
   let h = 0; for (const ch of String(seed)) h = (h * 31 + ch.charCodeAt(0)) >>> 0;
   return AVATAR_COLORS[h % AVATAR_COLORS.length];

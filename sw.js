@@ -1,12 +1,13 @@
 // Service worker de Ariadna: app instalable y usable sin conexión.
-const VERSION = "ariadna-v3.10.1";
+const VERSION = "ariadna-v3.11.0";
 const SHELL = [
   "./", "index.html", "css/styles.css",
   "js/app.js", "js/utils.js", "js/config.js", "js/map.js", "js/places.js", "js/share.js", "js/photo.js", "js/seo.js", "js/obras.js", "js/vendor/qrcode.mjs",
-  "privacidad.html", "sumate.html", "sobre.html", "css/paginas.css", "js/sumate.js", "manifest.webmanifest", "icons/favicon.svg", "icons/logo.svg", "icons/icon-192.png", "icons/icon-512.png"
+  "privacidad.html", "sumate.html", "sobre.html", "css/paginas.css", "js/sumate.js", "manifest.webmanifest", "icons/favicon.svg", "icons/logo.svg", "icons/icon-192.png", "icons/icon-512.png",
+  "fonts/dm-sans-latin.woff2", "fonts/dm-serif-display-latin.woff2", "fonts/dm-serif-display-italic-latin.woff2"
 ];
 const RUNTIME = "ariadna-runtime";
-const CDN = ["www.gstatic.com", "fonts.googleapis.com", "fonts.gstatic.com", "unpkg.com"];
+const CDN = ["www.gstatic.com", "unpkg.com"];
 
 self.addEventListener("install", (e) => {
   e.waitUntil(caches.open(VERSION).then((c) => c.addAll(SHELL)));

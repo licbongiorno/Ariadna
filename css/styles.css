@@ -1,12 +1,61 @@
+/* Tipografías servidas desde el propio sitio (antes Google Fonts): DM Sans y DM Serif Display, licencia SIL OFL. */
+@font-face {
+  font-family: 'DM Sans';
+  font-style: normal;
+  font-weight: 400 700;
+  font-display: swap;
+  src: url(/fonts/dm-sans-latin-ext.woff2) format('woff2');
+  unicode-range: U+0100-02BA, U+02BD-02C5, U+02C7-02CC, U+02CE-02D7, U+02DD-02FF, U+0304, U+0308, U+0329, U+1D00-1DBF, U+1E00-1E9F, U+1EF2-1EFF, U+2020, U+20A0-20AB, U+20AD-20C4, U+2113, U+2C60-2C7F, U+A720-A7FF;
+}
+@font-face {
+  font-family: 'DM Sans';
+  font-style: normal;
+  font-weight: 400 700;
+  font-display: swap;
+  src: url(/fonts/dm-sans-latin.woff2) format('woff2');
+  unicode-range: U+0000-00FF, U+0131, U+0152-0153, U+02BB-02BC, U+02C6, U+02DA, U+02DC, U+0304, U+0308, U+0329, U+2000-206F, U+20AC, U+2122, U+2191, U+2193, U+2212, U+2215, U+FEFF, U+FFFD;
+}
+@font-face {
+  font-family: 'DM Serif Display';
+  font-style: italic;
+  font-weight: 400;
+  font-display: swap;
+  src: url(/fonts/dm-serif-display-italic-latin-ext.woff2) format('woff2');
+  unicode-range: U+0100-02BA, U+02BD-02C5, U+02C7-02CC, U+02CE-02D7, U+02DD-02FF, U+0304, U+0308, U+0329, U+1D00-1DBF, U+1E00-1E9F, U+1EF2-1EFF, U+2020, U+20A0-20AB, U+20AD-20C4, U+2113, U+2C60-2C7F, U+A720-A7FF;
+}
+@font-face {
+  font-family: 'DM Serif Display';
+  font-style: italic;
+  font-weight: 400;
+  font-display: swap;
+  src: url(/fonts/dm-serif-display-italic-latin.woff2) format('woff2');
+  unicode-range: U+0000-00FF, U+0131, U+0152-0153, U+02BB-02BC, U+02C6, U+02DA, U+02DC, U+0304, U+0308, U+0329, U+2000-206F, U+20AC, U+2122, U+2191, U+2193, U+2212, U+2215, U+FEFF, U+FFFD;
+}
+@font-face {
+  font-family: 'DM Serif Display';
+  font-style: normal;
+  font-weight: 400;
+  font-display: swap;
+  src: url(/fonts/dm-serif-display-latin-ext.woff2) format('woff2');
+  unicode-range: U+0100-02BA, U+02BD-02C5, U+02C7-02CC, U+02CE-02D7, U+02DD-02FF, U+0304, U+0308, U+0329, U+1D00-1DBF, U+1E00-1E9F, U+1EF2-1EFF, U+2020, U+20A0-20AB, U+20AD-20C4, U+2113, U+2C60-2C7F, U+A720-A7FF;
+}
+@font-face {
+  font-family: 'DM Serif Display';
+  font-style: normal;
+  font-weight: 400;
+  font-display: swap;
+  src: url(/fonts/dm-serif-display-latin.woff2) format('woff2');
+  unicode-range: U+0000-00FF, U+0131, U+0152-0153, U+02BB-02BC, U+02C6, U+02DA, U+02DC, U+0304, U+0308, U+0329, U+2000-206F, U+20AC, U+2122, U+2191, U+2193, U+2212, U+2215, U+FEFF, U+FFFD;
+}
 /* =========================================================
    Ariadna · Red de Salud Mental Paravachasca
    Paleta: salvia, crema y terracota (identidad original)
    ========================================================= */
 :root {
-  --primary: #3b7d69;
+  --primary: #346f5d;
   --primary-strong: #2a6052;
   --primary-soft: #e6f1ec;
-  --accent: #b86f4f;          /* terracota con contraste AA sobre crema */
+  --accent: #9a5638;          /* terracota para texto: contraste AA (4,5:1) sobre blanco, crema y terracota suave */
   --accent-logo: #c07d5e;
   --accent-soft: #f6ece5;
   --bg: #f5f3ee;
@@ -17,8 +66,8 @@
   --border: #dde3e0;
   --danger: #b42318;
   --danger-soft: #fdecea;
-  --wa: #1f9e54;
-  --wa-strong: #17803f;
+  --wa: #17803f;
+  --wa-strong: #126a33;
   --focus: #2563eb;
 
   --radius-sm: 10px;
@@ -405,7 +454,8 @@ select, .filter select, .select-compact {
   .brand__name { font-size: 1.3rem; }
   .brand__tag { font-size: .6rem; letter-spacing: .08em; }
   .top-nav #btn-guardados { display: none; }
-  .top-nav .btn span:not(.count-pill) { display: none; }
+  /* En el celular queda solo el ícono, pero el texto sigue disponible para lectores de pantalla. */
+  .top-nav .btn span:not(.count-pill) { position: absolute; width: 1px; height: 1px; margin: -1px; overflow: hidden; clip: rect(0 0 0 0); white-space: nowrap; }
   .top-nav .btn { width: 44px; padding: 0; }
   .hero { padding: 1.75rem 1rem 1rem; }
   .hero__lead { font-size: 1rem; margin-bottom: 1.25rem; }

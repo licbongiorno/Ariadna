@@ -94,7 +94,7 @@ export function renderListado(profs, prof, zona, markSymbol) {
       <p><a class="btn btn-primary" href="/?${esc(filtros.toString())}">Buscar con más filtros</a></p>
     </header>
 
-    ${n ? `<ul class="lst__list">${lista.map(cardHTML).join("")}</ul>` : ""}
+    ${n ? `<h2 class="sr-only">${esc(prof.plural)}${zona ? " en " + esc(zona.nombre) : ""}</h2><ul class="lst__list">${lista.map(cardHTML).join("")}</ul>` : ""}
     ${alternativas.length ? `<h2 class="lst__h2">Con atención online</h2><ul class="lst__list">${alternativas.map(cardHTML).join("")}</ul>` : ""}
 
     ${prof.mas || prof.cuando ? `<section class="lst__about"><h2 class="lst__h2">${esc(prof.sobre || "Sobre la " + prof.area)}</h2>

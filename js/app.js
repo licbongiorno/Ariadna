@@ -730,8 +730,14 @@ $("#form-report").addEventListener("submit", async (e) => {
 // ------------------------------------------------------------
 // Profesionales: sesión y panel
 // ------------------------------------------------------------
+// Recordamos en el dispositivo si hay una sesión abierta, para no descargar
+// Firebase Auth (unos 175 KB y los marcos de Google) a cada visitante.
+const AUTH_FLAG = "ariadna:sesion";
+const setAuthFlag = (v) => { try { localStorage.setItem(AUTH_FLAG, v); } catch {} };
+
 async function onAuthChange(user) {
   state.user = user;
+  setAuthFlag(user ? "1" : "0");
   state.isAdmin = false;
   if (user) {
     try {
@@ -752,7 +758,7 @@ async function login() {
     provider.setCustomParameters({ prompt: "select_account" });
     try { await signInWithPopup(auth, provider); }
     catch (err) {
-      if (["auth/popup-blocked", "auth/operation-not-supported-in-this-environment"].includes(err.code)) await signInWithRedirect(auth, provider);
+      if (["auth/popup-blocked", "auth/operation-not-supported-in-this-environment"].includes(err.code)) { setAuthFlag("1"); await signInWithRedirect(auth, provider); }
       else if (err.code !== "auth/popup-closed-by-user" && err.code !== "auth/cancelled-popup-request") throw err;
     }
   } catch (err) {
@@ -766,6 +772,16 @@ async function logout() {
   await signOut(auth);
   closeDialog($("#dlg-panel"));
   toast("Sesión cerrada");
+}
+
+/** ¿Hay (o puede haber) una sesión guardada en este dispositivo? */
+async function haySesionGuardada() {
+  let flag = null;
+  try { flag = localStorage.getItem(AUTH_FLAG); } catch {}
+  if (flag) return flag === "1";
+  // Visitas anteriores a este cambio: si Firebase guardó algo, se revisa una vez.
+  try { return (await indexedDB.databases()).some((d) => d.name === "firebaseLocalStorageDb"); }
+  catch { return false; }
 }
 
 async function openPanel() {
@@ -1683,8 +1699,9 @@ loadProfesionales().then(() => {
     history.replaceState(history.state, "", location.pathname + (params.toString() ? "?" + params : "") + location.hash);
     if (want === "pro") openPanel(); else document.querySelector("[data-guia]")?.click();
   }
-  // Restaurar la sesión del profesional en segundo plano (sin frenar la carga)
+  // Restaurar la sesión del profesional en segundo plano (sin frenar la carga),
+  // sólo si en este dispositivo hubo una sesión. Si no, Auth se carga al tocar "Soy profesional".
   const idle = window.requestIdleCallback || ((fn) => setTimeout(fn, 1200));
-  idle(() => getAuthApi().catch(() => {}));
+  haySesionGuardada().then((si) => { if (si) idle(() => getAuthApi().catch(() => {})); });
 });
 registerSW();
