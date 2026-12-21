@@ -54,6 +54,32 @@ export const PROFESIONES = [
     ]
   },
   {
+    slug: "fonoaudiologos", value: "Fonoaudiólogo/a", plural: "Fonoaudiólogos y fonoaudiólogas", singular: "fonoaudiólogo/a", area: "fonoaudiología",
+    intro: "La fonoaudiología evalúa y trata la comunicación humana: el lenguaje, el habla, la voz, la audición y también la deglución, en infancias, adolescencias y personas adultas.",
+    mas: "En las infancias suele acompañar el desarrollo del lenguaje y la pronunciación; en personas adultas, los problemas de voz o la recuperación del lenguaje después de un ACV. Trabaja en articulación con psicopedagogía, psicología, terapia ocupacional y la escuela.",
+    cuando: [
+      "Un niño o niña que habla poco, tarde o cuesta entenderle.",
+      "Dificultades para pronunciar algunos sonidos.",
+      "Tartamudez o bloqueos al hablar.",
+      "Disfonía, ronquera o cansancio de la voz.",
+      "Dudas sobre cómo oye o si entiende lo que se le dice.",
+      "Dificultades para tragar o recuperar el lenguaje en personas adultas."
+    ]
+  },
+  {
+    slug: "psicomotricistas", value: "Psicomotricista", plural: "Psicomotricistas", singular: "psicomotricista", area: "psicomotricidad",
+    intro: "La psicomotricidad trabaja con el cuerpo, el movimiento y el juego como forma de acompañar el desarrollo y la manera en que cada persona se relaciona con su entorno.",
+    mas: "Atiende sobre todo infancias, pero también personas adultas y mayores. Trabaja en articulación con terapia ocupacional, fonoaudiología, psicología y la escuela.",
+    cuando: [
+      "Torpeza, caídas frecuentes o dificultad para coordinar movimientos.",
+      "Retrasos en el desarrollo motor (sentarse, gatear, caminar).",
+      "Inquietud motriz o dificultad para quedarse quieto/a.",
+      "Inhibición: le cuesta moverse, jugar o explorar.",
+      "Dudas sobre el desarrollo en la primera infancia.",
+      "Mantener la movilidad y la autonomía en personas mayores."
+    ]
+  },
+  {
     slug: "dai", value: "DAI", plural: "DAI (docentes de apoyo a la inclusión)", pluralMin: "DAI (docentes de apoyo a la inclusión)", sobre: "Sobre el apoyo a la inclusión escolar", singular: "DAI (docente de apoyo a la inclusión)", area: "apoyo a la inclusión escolar",
     intro: "La inclusión escolar acompaña a estudiantes con discapacidad o con necesidades específicas de apoyo para que puedan aprender y participar plenamente en la escuela común.",
     mas: "En Córdoba, el apoyo dentro del aula lo brinda la figura del Docente de Apoyo a la Inclusión (DAI). En otras provincias, como Buenos Aires, se la conoce como MAI o maestra integradora: es el mismo tipo de acompañamiento. Trabaja junto a docentes, equipos directivos y familias, en coordinación con los profesionales tratantes del estudiante.",
@@ -66,7 +92,7 @@ export const PROFESIONES = [
   },
   {
     slug: "salud-mental", value: "", plural: "Profesionales de salud mental", singular: "profesional de salud mental", area: "salud mental",
-    intro: "Psicología, psiquiatría, acompañamiento terapéutico, psicopedagogía, terapia ocupacional, arteterapia, apoyo a la inclusión y otras disciplinas afines: profesionales que atienden en el Valle de Paravachasca y online."
+    intro: "Psicología, psiquiatría, acompañamiento terapéutico, psicopedagogía, terapia ocupacional, arteterapia, fonoaudiología, psicomotricidad, apoyo a la inclusión y otras disciplinas afines: profesionales que atienden en el Valle de Paravachasca y online."
   }
 ];
 

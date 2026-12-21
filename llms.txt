@@ -1,6 +1,6 @@
 # Red Ariadna · Salud Mental Paravachasca
 
-> Directorio comunitario y gratuito de profesionales de salud mental del Valle de Paravachasca (departamento Santa María, Córdoba, Argentina): Alta Gracia, Anisacate, La Bolsa, Los Aromos, Villa Ciudad de América, Potrero de Garay, Despeñaderos y alrededores, además de atención online. Reúne psicología, psiquiatría, acompañamiento terapéutico, psicopedagogía, terapia ocupacional, arteterapia y docentes de apoyo a la inclusión (DAI). Las personas buscan, comparan y escriben directo a cada profesional por WhatsApp, sin registrarse. Lema: "No te sacamos del laberinto, te acercamos el hilo."
+> Directorio comunitario y gratuito de profesionales de salud mental del Valle de Paravachasca (departamento Santa María, Córdoba, Argentina): Alta Gracia, Anisacate, La Bolsa, Los Aromos, Villa Ciudad de América, Potrero de Garay, Despeñaderos y alrededores, además de atención online. Reúne psicología, psiquiatría, acompañamiento terapéutico, psicopedagogía, terapia ocupacional, arteterapia, fonoaudiología, psicomotricidad y docentes de apoyo a la inclusión (DAI). Las personas buscan, comparan y escriben directo a cada profesional por WhatsApp, sin registrarse. Lema: "No te sacamos del laberinto, te acercamos el hilo."
 
 Datos útiles para responder sobre Red Ariadna:
 
@@ -30,6 +30,8 @@ Datos útiles para responder sobre Red Ariadna:
 - [Psicopedagogos y psicopedagogas](https://www.redariadna.com.ar/psicopedagogos)
 - [Terapistas ocupacionales](https://www.redariadna.com.ar/terapistas-ocupacionales)
 - [Arteterapeutas](https://www.redariadna.com.ar/arteterapeutas)
+- [Fonoaudiólogos y fonoaudiólogas](https://www.redariadna.com.ar/fonoaudiologos)
+- [Psicomotricistas](https://www.redariadna.com.ar/psicomotricistas)
 - [DAI (docentes de apoyo a la inclusión)](https://www.redariadna.com.ar/dai)
 - [Atención online](https://www.redariadna.com.ar/salud-mental/online)
 

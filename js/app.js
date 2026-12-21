@@ -1386,7 +1386,8 @@ async function updateFlag(id, field) {
 // Cada respuesta suma puntos a una o más profesiones; el resultado muestra la principal
 // y, si corresponde, las que conviene sumar (resultados combinados).
 const PSI = "Psicólogo/a", PSQ = "Psiquiatra", AT = "Acompañante Terapéutico", PP = "Psicopedagogo/a",
-  TO = "Terapista Ocupacional", ART = "Arteterapeuta", DAI = "DAI";
+  TO = "Terapista Ocupacional", ART = "Arteterapeuta", DAI = "DAI",
+  FONO = "Fonoaudiólogo/a", PSM = "Psicomotricista";
 const CHICOS = ["ninos", "adolescentes"];
 const GUIA = [
   { key: "para", q: "¿Para quién es la consulta?", opts: [
@@ -1401,9 +1402,12 @@ const GUIA = [
     { v: "consumo", t: "Consumo de alcohol u otras sustancias", s: { [PSI]: 2, [PSQ]: 2, [AT]: 2 } },
     { v: "crisis", t: "Una crisis fuerte, escuchar voces o ideas muy raras", s: { [PSQ]: 4, [AT]: 2, [PSI]: 1 }, urgente: true },
     { v: "aprendizaje", t: "Dificultades en la escuela o para aprender", para: ["ninos", "adolescentes", "adultos"], s: { [PP]: 4, [PSI]: 1, [TO]: 1 } },
-    { v: "desarrollo", t: "Dudas sobre el desarrollo (lenguaje, atención, TEA, TDAH)", para: CHICOS, s: { [PSQ]: 2, [PP]: 2, [TO]: 2, [PSI]: 1 } },
+    { v: "desarrollo", t: "Dudas sobre el desarrollo (lenguaje, atención, TEA, TDAH)", para: CHICOS, s: { [PSQ]: 2, [PP]: 2, [TO]: 2, [FONO]: 2, [PSI]: 1 } },
+    { v: "lenguaje", t: "Habla poco, no se le entiende o tartamudea", para: CHICOS, s: { [FONO]: 4, [PP]: 1 } },
+    { v: "motor", t: "Torpeza, caídas o le cuesta moverse y jugar con el cuerpo", para: CHICOS, s: { [PSM]: 4, [TO]: 1 } },
+    { v: "voz", t: "Problemas de voz, audición o para tragar", s: { [FONO]: 4 } },
     { v: "conducta", t: "Berrinches, conducta o dificultad para relacionarse", para: CHICOS, s: { [PSI]: 3, [PP]: 1, [TO]: 1 } },
-    { v: "sensorial", t: "Le molestan ruidos o texturas, o le cuesta coordinar movimientos", para: CHICOS, s: { [TO]: 4 } },
+    { v: "sensorial", t: "Le molestan ruidos o texturas, o le cuesta coordinar movimientos", para: CHICOS, s: { [TO]: 4, [PSM]: 1 } },
     { v: "inclusion", t: "Apoyo para la inclusión escolar (DAI, MAI, CUD)", para: CHICOS, s: { [DAI]: 4, [PP]: 1 } },
     { v: "memoria", t: "Olvidos, desorientación o deterioro", para: ["terceraEdad", "adultos"], s: { [PSQ]: 2, [TO]: 2, [AT]: 1, [PSI]: 1 } },
     { v: "autonomia", t: "Ganar autonomía en las actividades diarias", s: { [TO]: 4, [AT]: 1 } },
@@ -1421,7 +1425,7 @@ const GUIA = [
     { v: "medicacion", t: "Saber si hace falta medicación", s: { [PSQ]: 3 } },
     { v: "practico", t: "Trabajo práctico con rutinas, actividades y habilidades", s: { [TO]: 3, [PP]: 1 } },
     { v: "compania", t: "Alguien que acompañe en la casa, la calle o la escuela", s: { [AT]: 3, [DAI]: 2 } },
-    { v: "expresar", t: "Expresarse con arte, juego o movimiento", s: { [ART]: 3 } },
+    { v: "expresar", t: "Expresarse con arte, juego o movimiento", s: { [ART]: 3, [PSM]: 2 } },
     { v: "nose", t: "No sé, que me orienten", s: {} }] },
   { key: "como", q: "¿Cómo preferís la atención?", opts: [
     { v: "presencial", t: "En consultorio" }, { v: "online", t: "Online (videollamada)" }, { v: "domicilio", t: "A domicilio" }, { v: "", t: "Me da igual" }] }
@@ -1432,6 +1436,8 @@ const GUIA_TXT = {
   [PP]: "Evalúa y acompaña las dificultades para aprender y lo que pasa en la escuela.",
   [TO]: "Trabaja las actividades de todos los días (vestirse, comer, jugar, escribir, organizarse) para hacerlas con más autonomía.",
   [ART]: "Usa el arte para expresar y elaborar lo que cuesta poner en palabras.",
+  [FONO]: "Evalúa y trata el lenguaje, el habla, la voz, la audición y la deglución.",
+  [PSM]: "Acompaña el desarrollo a través del cuerpo, el movimiento y el juego.",
   [AT]: "Sostiene en la vida cotidiana (casa, calle, escuela), en coordinación con el equipo tratante.",
   [DAI]: "La DAI (también llamada MAI o maestra integradora) acompaña dentro del aula, junto con la escuela, la familia y los profesionales."
 };

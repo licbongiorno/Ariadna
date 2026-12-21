@@ -43,11 +43,11 @@
       "destination": "/api/perfil?path=:path*"
     },
     {
-      "source": "/:prof(psicologos|psiquiatras|acompanantes-terapeuticos|psicopedagogos|terapistas-ocupacionales|arteterapeutas|dai|salud-mental)",
+      "source": "/:prof(psicologos|psiquiatras|acompanantes-terapeuticos|psicopedagogos|terapistas-ocupacionales|arteterapeutas|fonoaudiologos|psicomotricistas|dai|salud-mental)",
       "destination": "/api/listado?prof=:prof"
     },
     {
-      "source": "/:prof(psicologos|psiquiatras|acompanantes-terapeuticos|psicopedagogos|terapistas-ocupacionales|arteterapeutas|dai|salud-mental)/:zona",
+      "source": "/:prof(psicologos|psiquiatras|acompanantes-terapeuticos|psicopedagogos|terapistas-ocupacionales|arteterapeutas|fonoaudiologos|psicomotricistas|dai|salud-mental)/:zona",
       "destination": "/api/listado?prof=:prof&zona=:zona"
     },
     {

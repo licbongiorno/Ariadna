@@ -30,6 +30,8 @@ export const CATEGORIAS = [
   { value: "Psicopedagogo/a", label: "Psicopedagogía", short: "Psicopedagogo/a" },
   { value: "Terapista Ocupacional", label: "Terapia ocupacional", short: "Terapista ocupacional", kw: "terapia ocupacional to integracion sensorial procesamiento sensorial motricidad fina autonomia vida diaria" },
   { value: "Arteterapeuta", label: "Arteterapia", short: "Arteterapeuta", kw: "arteterapia arte terapia expresion artistica pintura dibujo musica" },
+  { value: "Fonoaudiólogo/a", label: "Fonoaudiología", short: "Fonoaudiólogo/a", kw: "fonoaudiologia fono lenguaje habla voz audicion tartamudez deglucion comunicacion pronunciacion retraso del lenguaje" },
+  { value: "Psicomotricista", label: "Psicomotricidad", short: "Psicomotricista", kw: "psicomotricidad psicomotricista motricidad gruesa coordinacion equilibrio cuerpo juego esquema corporal desarrollo motor" },
   { value: "DAI", label: "DAI · Apoyo a la inclusión", short: "DAI (docente de apoyo a la inclusión)", kw: "docente de apoyo a la inclusion mai maestra integradora maestro integrador inclusion escolar integracion escolar cud discapacidad" },
   { value: "Afín a la salud mental", label: "Otras disciplinas afines", short: "Profesional afín" }
 ];
