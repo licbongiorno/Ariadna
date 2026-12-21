@@ -3,11 +3,25 @@ import {
   esc, whatsappLink, modalidadLabel, edadesLabel, profilePath, avatarHTML
 } from "../../js/utils.js";
 import {
-  ONLINE, matchListado, listadoPath, listadoTitulo, combinaciones
+  ONLINE, matchListado, listadoPath, listadoTitulo, combinaciones,
+  TEMAS, matchTema, temaPath, REINTEGRO, coberturas, matchCobertura, coberturaPath, enZona, colecciones
 } from "../../js/seo.js";
 import { head, header, footer, sprite } from "./render.js";
 import { DESTACADOS } from "../../js/config.js";
 import { SITE } from "./firestore.js";
+
+const ordenar = (lista) => lista.sort((a, b) => (DESTACADOS.includes(b.id) - DESTACADOS.includes(a.id)) || (b.aceptaNuevos - a.aceptaNuevos) || (b.verificado - a.verificado) || (!!b.foto - !!a.foto) || a.nombre.localeCompare(b.nombre, "es"));
+const crumbsHTML = (crumbs) => `<nav class="perfil__crumbs" aria-label="Ruta">${crumbs.map(([name, href], i) => i === crumbs.length - 1 ? `<span aria-current="page">${esc(name)}</span>` : `<a href="${esc(href)}">${esc(name)}</a>`).join(" › ")}</nav>`;
+const urgencia = `<aside class="perfil__help">
+      <p><strong>¿Es una urgencia?</strong> Llamá gratis al <a href="tel:08009990091">0800 999 0091</a> (24 h), al <a href="tel:107">107</a> o al <a href="tel:911">911</a>.</p>
+    </aside>`;
+const ld = (crumbs, titulo, lista) => [
+  { "@context": "https://schema.org", "@type": "BreadcrumbList",
+    itemListElement: crumbs.map(([name, href], i) => ({ "@type": "ListItem", position: i + 1, name, item: SITE + href })) },
+  lista.length ? { "@context": "https://schema.org", "@type": "ItemList", name: titulo, numberOfItems: lista.length,
+    itemListElement: lista.map((p, i) => ({ "@type": "ListItem", position: i + 1, url: SITE + profilePath(p), name: p.nombre })) } : null
+].filter(Boolean);
+const ldScript = (data) => `<script type="application/ld+json">${JSON.stringify(data).replace(/</g, "\\u003c")}</script>`;
 
 function cardHTML(p) {
   const wa = whatsappLink(p.whatsapp, { nombreProf: p.nombre, mensaje: "Te encontré en Red Ariadna (Salud Mental Paravachasca). Quería consultar por un turno." });
@@ -111,6 +125,113 @@ export function renderListado(profs, prof, zona, markSymbol) {
     <aside class="perfil__help">
       <p><strong>¿Es una urgencia?</strong> Llamá gratis al <a href="tel:08009990091">0800 999 0091</a> (24 h), al <a href="tel:107">107</a> o al <a href="tel:911">911</a>.</p>
     </aside>
+  </main>
+  ${footer()}
+</body>
+</html>`;
+}
+
+/**
+ * Páginas por temática (/tema/duelo, /tema/duelo/alta-gracia) y por cobertura
+ * (/obra-social/apross, /obra-social/reintegro/online).
+ * @param {"tema"|"obra"} tipo
+ */
+export function renderColeccion(profs, tipo, item, zona, markSymbol) {
+  const esTema = tipo === "tema";
+  const pathOf = esTema ? temaPath : coberturaPath;
+  const base = esTema ? matchTema(profs, item) : matchCobertura(profs, item);
+  const lista = ordenar(enZona(base, zona));
+  const n = lista.length;
+  const donde = !zona ? "en el Valle de Paravachasca" : zona.slug === ONLINE.slug ? "con atención online" : `en ${zona.nombre}`;
+  const titulo = esTema
+    ? `${item.nombre}: profesionales ${donde}`
+    : item.reintegro ? `Profesionales que emiten factura para reintegro ${donde}` : `Profesionales que atienden por ${item.nombre} ${donde}`;
+  const path = pathOf(item.slug, zona?.slug);
+  const desc = n
+    ? (esTema ? `${n} ${n === 1 ? "profesional trabaja" : "profesionales trabajan"} ${item.nombre.toLowerCase()} ${donde}. Mirá enfoques, obras sociales y valores, y escribiles directo por WhatsApp.`
+              : `${n} ${n === 1 ? "profesional" : "profesionales"} de salud mental ${item.reintegro ? "con factura para reintegro" : "que atienden por " + item.nombre} ${donde}. Contacto directo por WhatsApp, sin intermediarios.`)
+    : `Buscá profesionales ${donde} en Ariadna, la red de salud mental del Valle de Paravachasca.`;
+  const lead = n
+    ? `<strong>${n} ${n === 1 ? "profesional" : "profesionales"}</strong> ${donde}${esTema ? `, según las temáticas que cada uno cargó en su ficha` : ""}. Escribiles directo por WhatsApp: sin intermediarios, sin registro y sin costo.`
+    : `Todavía no hay profesionales ${donde} en esta página. Probá con todo el valle o con atención online.`;
+  const intro = esTema ? item.intro : item.reintegro
+    ? "Si tu obra social o prepaga reconoce reintegros, estos profesionales te dan la factura para presentarla. Consultá antes con tu cobertura cuánto reintegra y qué requisitos pide."
+    : `La cobertura puede cambiar según el plan y el tipo de prestación. Antes del primer turno, confirmá con cada profesional si atiende por ${item.nombre} y si hay coseguro.`;
+
+  // Links: otras zonas de esta página y otras temáticas o coberturas.
+  const todas = colecciones(profs);
+  const otrasZonas = todas.filter((c) => c.tipo === tipo && c.item.slug === item.slug && c.zona)
+    .map((c) => ({ href: c.path, label: c.zona.nombre, n: c.n, on: c.zona.slug === zona?.slug }));
+  const hermanas = todas.filter((c) => c.tipo === tipo && !c.zona && c.item.slug !== item.slug)
+    .sort((a, b) => b.n - a.n).slice(0, esTema ? 20 : 16)
+    .map((c) => ({ href: c.path, label: c.item.nombre, n: c.n }));
+
+  const filtros = new URLSearchParams();
+  if (!esTema) { if (item.reintegro) filtros.set("extra", "factura"); else filtros.set("obra", item.nombre); }
+  else filtros.set("q", item.slug.replace(/-/g, " ").replace("y crianza", "").trim());
+  if (zona && zona.slug !== ONLINE.slug) filtros.set("localidad", zona.nombre);
+  if (zona?.slug === ONLINE.slug) filtros.set("modalidad", "online");
+
+  const hub = esTema ? ["Temáticas", "/temas"] : ["Obras sociales", "/obra-social"];
+  const crumbs = [["Inicio", "/"], hub, [item.nombre, pathOf(item.slug)]];
+  if (zona) crumbs.push([zona.nombre, path]);
+
+  return head({
+    title: `${titulo} | Red Ariadna`, desc, url: SITE + path, image: `${SITE}/icons/og-image.png`, noindex: !n, type: "website",
+    extra: ldScript(ld(crumbs, titulo, lista))
+  }) + `
+<body class="perfil-page">
+  ${sprite(markSymbol)}
+  ${header()}
+  <main class="perfil lst" id="contenido">
+    ${crumbsHTML(crumbs)}
+    <header class="lst__head">
+      <h1 class="perfil__name">${esc(titulo)}</h1>
+      <p class="lst__lead">${lead}</p>
+      <p class="lst__intro">${esc(intro)}</p>
+      <p><a class="btn btn-primary" href="/?${esc(filtros.toString())}">Buscar con más filtros</a></p>
+    </header>
+    ${n ? `<h2 class="sr-only">Profesionales</h2><ul class="lst__list">${lista.map(cardHTML).join("")}</ul>` : ""}
+    ${otrasZonas.length > 1 || (otrasZonas.length && !otrasZonas[0].on) ? `<section class="lst__more"><h2 class="lst__h2">${esc(item.nombre)} por zona</h2>${chips(otrasZonas)}</section>` : ""}
+    ${hermanas.length ? `<section class="lst__more"><h2 class="lst__h2">${esTema ? "Otras temáticas" : "Otras obras sociales"}</h2>${chips(hermanas)}</section>` : ""}
+    <aside class="perfil__help lst__join">
+      <p><strong>¿Sos profesional${esTema ? ` y trabajás ${esc(item.nombre.toLowerCase())}` : item.reintegro ? "" : ` y atendés por ${esc(item.nombre)}`}?</strong> Sumate gratis a la red${esTema ? " y cargá tus temáticas en la ficha" : ""}. <a href="/sumate">Cómo sumarte</a></p>
+    </aside>
+    ${urgencia}
+  </main>
+  ${footer()}
+</body>
+</html>`;
+}
+
+/** Índices /temas y /obra-social: todas las páginas con al menos una persona. */
+export function renderIndice(profs, tipo, markSymbol) {
+  const esTema = tipo === "tema";
+  const items = colecciones(profs).filter((c) => c.tipo === tipo && !c.zona);
+  if (!esTema) items.sort((a, b) => (b.item.reintegro - a.item.reintegro) || b.n - a.n || a.item.nombre.localeCompare(b.item.nombre, "es"));
+  const titulo = esTema ? "Profesionales de salud mental por temática" : "Profesionales de salud mental por obra social";
+  const path = esTema ? "/temas" : "/obra-social";
+  const intro = esTema
+    ? "Elegí una temática para ver qué profesionales del Valle de Paravachasca la trabajan, según lo que cargó cada uno en su ficha."
+    : "Elegí tu obra social o prepaga para ver qué profesionales del Valle de Paravachasca atienden por ella. La cobertura puede variar según el plan: confirmala antes del primer turno.";
+  const crumbs = [["Inicio", "/"], [esTema ? "Temáticas" : "Obras sociales", path]];
+  return head({
+    title: `${titulo} | Red Ariadna`, desc: intro, url: SITE + path, image: `${SITE}/icons/og-image.png`, type: "website",
+    extra: ldScript(ld(crumbs, titulo, []))
+  }) + `
+<body class="perfil-page">
+  ${sprite(markSymbol)}
+  ${header()}
+  <main class="perfil lst" id="contenido">
+    ${crumbsHTML(crumbs)}
+    <header class="lst__head">
+      <h1 class="perfil__name">${esc(titulo)}</h1>
+      <p class="lst__intro">${esc(intro)}</p>
+    </header>
+    <section class="lst__more"><h2 class="sr-only">${esTema ? "Temáticas" : "Obras sociales"}</h2>${chips(items.map((c) => ({ href: c.path, label: c.item.nombre, n: c.n })))}</section>
+    <section class="lst__more"><h2 class="lst__h2">${esTema ? "También podés buscar por obra social" : "También podés buscar por temática"}</h2>
+      <p><a class="btn btn-outline" href="${esTema ? "/obra-social" : "/temas"}">${esTema ? "Ver obras sociales" : "Ver temáticas"}</a></p></section>
+    ${urgencia}
   </main>
   ${footer()}
 </body>

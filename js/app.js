@@ -5,14 +5,15 @@ import { firebaseConfig, FIREBASE_VERSION, CATEGORIAS, LOCALIDADES, LS, MAP_CENT
 import {
   esc, fold, normalizeWhatsApp, formatWhatsApp, whatsappLink, safeUrl, safeEmail, initials, avatarColor,
   distanceKm, debounce, splitList, normalizeProfesional, modalidadLabel, modalidadLegacy, edadesLabel,
-  formatosLabel, filterProfesionales, sortProfesionales, EXTRAS, EXTRAS_KEYS, completitud,
+  formatosLabel, filterProfesionales, sortProfesionales, EXTRAS, EXTRAS_KEYS, FRANJAS, completitud,
+  armarMensaje, whatsappTextLink, MSG_PARA, MSG_HORARIO,
   detectLocalidad, safeGoogleMaps, profilePath, nearestKm, avatarHTML, fotoUrl, canonObra, canonObras, suggestObras, richText, plainText
 } from "./utils.js";
 import { loadLeaflet, createMap, terracottaIcon, geocode } from "./map.js";
 import { attachAutocomplete, reverse } from "./places.js";
 import { renderShare } from "./share.js";
 import { createPhotoPicker } from "./photo.js";
-import { combinaciones, listadoPath } from "./seo.js";
+import { combinaciones, listadoPath, colecciones } from "./seo.js";
 
 const FB = `https://www.gstatic.com/firebasejs/${FIREBASE_VERSION}`;
 const $ = (sel, root = document) => root.querySelector(sel);
@@ -23,7 +24,7 @@ const $$ = (sel, root = document) => [...root.querySelectorAll(sel)];
 // ------------------------------------------------------------
 const state = {
   all: [],              // todos los profesionales normalizados
-  filters: { q: "", cat: "", mod: "", pub: "", fmt: "", loc: "", obra: "", extra: "" },
+  filters: { q: "", cat: "", mod: "", pub: "", fmt: "", loc: "", obra: "", extra: "", hor: "" },
   sort: "random",
   view: "list",
   here: null,           // ubicación del usuario (sólo en memoria)
@@ -147,12 +148,22 @@ function applyData(items, { fromCache = false } = {}) {
   state.loaded = true;
   populateLocalidades();
   populateObras();
+  // Franjas sin nadie (por ejemplo, sábados) no se ofrecen en el filtro.
+  $$("#f-horario option[value]:not([value=''])").forEach((o) => { o.hidden = !items.some((p) => p.activo && p.franjas?.[o.value]); });
   render();
   renderExplore();
   $("#offline-note").hidden = !fromCache || navigator.onLine;
 }
 
 /** Links a las páginas por profesión y zona (también ayudan a que Google las encuentre). */
+/** Chips de temáticas u obras sociales (las de más profesionales) para "Explorá". */
+function colLinks(tipo, titulo, hub, verTodas, max) {
+  const items = colecciones(state.all).filter((c) => c.tipo === tipo && !c.zona).sort((a, b) => b.n - a.n);
+  if (!items.length) return "";
+  return `<div><h3>${titulo}</h3><ul class="lst-chips">${items.slice(0, max).map((c) =>
+    `<li><a href="${c.path}">${esc(c.item.nombre)} <span>${c.n}</span></a></li>`).join("")}${items.length > max ? `<li><a href="${hub}">${verTodas} →</a></li>` : ""}</ul></div>`;
+}
+
 function renderExplore() {
   const combos = combinaciones(state.all);
   const box = $("#explorar");
@@ -162,7 +173,9 @@ function renderExplore() {
   const zonas = combos.filter((c) => c.zona && c.prof.slug === "salud-mental");
   $("#explore-body").innerHTML = `
     ${profs.length ? `<div><h3>Por profesión</h3><ul class="lst-chips">${profs.map(link).join("")}</ul></div>` : ""}
-    ${zonas.length ? `<div><h3>Por zona</h3><ul class="lst-chips">${zonas.map(link).join("")}</ul></div>` : ""}`;
+    ${zonas.length ? `<div><h3>Por zona</h3><ul class="lst-chips">${zonas.map(link).join("")}</ul></div>` : ""}
+    ${colLinks("tema", "Por temática", "/temas", "Todas las temáticas", 10)}
+    ${colLinks("obra", "Por obra social", "/obra-social", "Todas las obras sociales", 8)}`;
   box.hidden = false;
 }
 
@@ -223,7 +236,10 @@ function render() {
   $$("#filters select").forEach((s) => s.classList.toggle("is-set", !!s.value));
   const nSel = $$("#filters select").filter((s) => s.value).length;
   $("#filters-count").hidden = !nSel; $("#filters-count").textContent = nSel;
-  $$(".quick-chips .chip").forEach((c) => c.classList.toggle("is-on", fold(state.filters.q).split(/\s+/).includes(fold(c.dataset.q))));
+  $$(".quick-chips .chip").forEach((c) => {
+    const on = c.dataset.extra ? state.filters.extra === c.dataset.extra : fold(state.filters.q).split(/\s+/).includes(fold(c.dataset.q));
+    c.classList.toggle("is-on", on); c.setAttribute("aria-pressed", on);
+  });
 
   const grid = $("#grid");
   grid.setAttribute("aria-busy", "false");
@@ -243,7 +259,7 @@ function render() {
   syncUrl();
 }
 
-const URL_KEYS = { q: "q", cat: "cat", mod: "modalidad", pub: "para", fmt: "formato", loc: "localidad", obra: "obra", extra: "extra" };
+const URL_KEYS = { q: "q", cat: "cat", mod: "modalidad", pub: "para", fmt: "formato", loc: "localidad", obra: "obra", extra: "extra", hor: "horario" };
 
 /** Refleja los filtros en la dirección para poder compartir una búsqueda (ej: ?cat=Psiquiatra). */
 function syncUrl() {
@@ -313,6 +329,51 @@ function cardHTML(p, i) {
     </div>
   </article>`;
 }
+
+// ------------------------------------------------------------
+// "¿No sabés qué escribir?": arma el primer mensaje de WhatsApp
+// ------------------------------------------------------------
+function armadorHTML(p) {
+  const radios = (name, opts, checked) => opts.map(([v, label]) =>
+    `<label class="armar__opt"><input type="radio" name="${name}" value="${esc(v)}"${v === checked ? " checked" : ""}><span>${esc(label)}</span></label>`).join("");
+  const mods = [["", "Me da igual"], ...[["presencial", "Presencial"], ["online", "Online"], ["domicilio", "A domicilio"]].filter(([k]) => p.modalidades[k])];
+  const obras = p.obras.filter((o) => !["Particular", "Reintegro"].includes(o));
+  const pagos = [["", "Prefiero no decir"], ...(p.obras.includes("Particular") || !p.obras.length ? [["Particular", "Particular"]] : []),
+    ...(p.obras.includes("Reintegro") || p.extras.factura ? [["Reintegro", "Con factura para reintegro"]] : []), ...obras.map((o) => [o, o])];
+  return `<details class="armar" data-armar="${esc(p.id)}">
+    <summary>¿No sabés qué escribir? Armá el mensaje</summary>
+    <div class="armar__body">
+      <fieldset><legend>¿Para quién es?</legend><div class="armar__opts">${radios("a-para", MSG_PARA, "yo")}</div></fieldset>
+      <div class="field"><label for="a-motivo">Motivo, en pocas palabras <small>(opcional)</small></label>
+        <input id="a-motivo" name="a-motivo" maxlength="120" placeholder="ansiedad, un duelo, dificultades en la escuela…">
+        <small class="field__hint">No hace falta contar detalles: eso queda para la primera entrevista.</small></div>
+      ${mods.length > 2 ? `<fieldset><legend>Modalidad</legend><div class="armar__opts">${radios("a-mod", mods, "")}</div></fieldset>` : ""}
+      ${pagos.length > 1 ? `<div class="field"><label for="a-obra">Obra social o forma de pago</label>
+        <select id="a-obra" name="a-obra">${pagos.map(([v, l]) => `<option value="${esc(v)}">${esc(l)}</option>`).join("")}</select></div>` : ""}
+      <fieldset><legend>Horario que te queda mejor</legend><div class="armar__opts">${radios("a-hor", MSG_HORARIO, "")}</div></fieldset>
+      <div class="field"><label for="a-nombre">Tu nombre <small>(opcional)</small></label>
+        <input id="a-nombre" name="a-nombre" maxlength="60" autocomplete="given-name" value="${esc(state.prefs.nombre || "")}"></div>
+      <div class="field"><label for="a-texto">Así va a quedar (podés cambiarlo)</label>
+        <textarea id="a-texto" rows="5" maxlength="600"></textarea></div>
+      <p class="field__hint">Cuando esté listo, tocá <b>Escribir por WhatsApp</b>: el mensaje se abre en tu WhatsApp y lo mandás vos. Nada de esto se guarda.</p>
+    </div>
+  </details>`;
+}
+
+function actualizarArmador(box, { editado = false } = {}) {
+  const p = findProf(box.dataset.armar); if (!p) return;
+  const val = (n) => box.querySelector(`[name="${n}"]:checked`)?.value ?? box.querySelector(`[name="${n}"]`)?.value ?? "";
+  const texto = box.querySelector("#a-texto");
+  if (!editado) texto.value = armarMensaje({ nombreProf: p.nombre, nombrePaciente: val("a-nombre"), para: val("a-para"),
+    motivo: val("a-motivo"), modalidad: val("a-mod"), obra: val("a-obra"), horario: val("a-hor") });
+  const cta = $("#ficha-body .ficha__cta [data-wa]");
+  if (cta) cta.href = whatsappTextLink(p.whatsapp, texto.value);
+}
+document.addEventListener("toggle", (e) => { if (e.target.matches?.("[data-armar]") && e.target.open) actualizarArmador(e.target); }, true);
+document.addEventListener("input", (e) => {
+  const box = e.target.closest?.("[data-armar]");
+  if (box) actualizarArmador(box, { editado: e.target.id === "a-texto" });
+});
 
 function extrasCard(p) {
   const destacados = [p.extras.primeraSinCargo && "1ª consulta sin cargo", p.extras.valorSocial && "Valor social"].filter(Boolean);
@@ -391,6 +452,8 @@ function openFicha(id, { replace = false } = {}) {
       ${state.isAdmin ? `<button type="button" class="btn btn-outline btn-sm" data-verify="${esc(p.id)}">${p.verificado ? "Quitar verificación" : "Verificar matrícula"}</button>` : ""}
       <button type="button" class="btn btn-danger btn-sm" data-delete="${esc(p.id)}">Eliminar</button>
     </div>` : ""}
+
+    ${wa ? armadorHTML(p) : ""}
 
     <div class="ficha__cta">
       ${wa ? `<a class="btn btn-wa btn-lg" href="${esc(wa)}" target="_blank" rel="noopener" data-wa="${esc(p.id)}"><svg class="i" aria-hidden="true"><use href="#i-whatsapp"/></svg>Escribir por WhatsApp</a>`
@@ -597,6 +660,8 @@ function populateCategorias() {
   });
   $("#dl-localidades").innerHTML = LOCALIDADES.map((l) => `<option value="${esc(l)}">`).join("");
   $("#f-extra").insertAdjacentHTML("beforeend", `<option value="turnos">Toma pacientes nuevos</option>` + EXTRAS.map(([k, label]) => `<option value="${k}">${esc(label)}</option>`).join(""));
+  $("#f-horario").insertAdjacentHTML("beforeend", FRANJAS.map(([k, label]) => `<option value="${k}">${esc(label)}</option>`).join(""));
+  $("#g-franjas").innerHTML = FRANJAS.map(([k, label]) => `<label class="check"><input type="checkbox" name="hor" value="${k}"> ${esc(label)}</label>`).join("");
   $("#g-extras").innerHTML = EXTRAS.map(([k, label]) => `<label class="check"><input type="checkbox" name="ext" value="${k}"> ${esc(label)}</label>`).join("");
 }
 
@@ -629,6 +694,10 @@ $("#search-form").addEventListener("submit", (e) => { e.preventDefault(); $("#in
 $("#btn-clear-search").addEventListener("click", () => { $("#input-search").value = ""; $("#btn-clear-search").hidden = true; state.filters.q = ""; render(); $("#input-search").focus(); });
 $$("#filters select").forEach((s) => s.addEventListener("change", () => { state.filters[s.dataset.filter] = s.value; render(); }));
 $$(".quick-chips .chip").forEach((c) => c.addEventListener("click", () => {
+  if (c.dataset.extra) {   // atajo a "Más opciones" (emite factura, valor social)
+    state.filters.extra = state.filters.extra === c.dataset.extra ? "" : c.dataset.extra;
+    $("#f-extra").value = state.filters.extra; render(); return;
+  }
   const input = $("#input-search");
   const words = input.value.split(/\s+/).filter(Boolean);
   const idx = words.findIndex((w) => fold(w) === fold(c.dataset.q));
@@ -647,7 +716,7 @@ $("#sort").addEventListener("change", async (e) => {
 $$(".segmented__btn").forEach((b) => b.addEventListener("click", () => setView(b.dataset.view)));
 
 function resetFilters() {
-  state.filters = { q: "", cat: "", mod: "", pub: "", fmt: "", loc: "", obra: "", extra: "" };
+  state.filters = { q: "", cat: "", mod: "", pub: "", fmt: "", loc: "", obra: "", extra: "", hor: "" };
   $("#input-search").value = ""; $("#btn-clear-search").hidden = true;
   $$("#filters select").forEach((s) => (s.value = ""));
   render();
@@ -1153,7 +1222,7 @@ async function openForm(id) {
   $("#profesionAfin").value = p?.profesionAfin || "";
   $("#terapia").value = p?.terapia || "";
   $("#specialties").value = p?.sintomas || "";
-  setChecks("mod", p?.modalidades); setChecks("pub", p?.atencion); setChecks("fmt", p?.terapias); setChecks("ext", p?.extras);
+  setChecks("mod", p?.modalidades); setChecks("pub", p?.atencion); setChecks("fmt", p?.terapias); setChecks("ext", p?.extras); setChecks("hor", p?.horarioMarcado);
   $("#horarios").value = p?.horarios || "";
   obrasField.set(p?.obras || []);
   $("#precio").value = p?.precio || "";
@@ -1261,7 +1330,7 @@ $("#form-profesional").addEventListener("submit", async (e) => {
     modalidad: modalidadLegacy(modalidades),
     atencion: getChecks("pub"),
     terapias: getChecks("fmt"),
-    extras: getChecks("ext"),
+    extras: { ...getChecks("ext"), ...getChecks("hor") },
     horarios: $("#horarios").value.trim(),
     obras_array: obrasField.commit().slice(0, 30),
     precio: $("#precio").value.trim(),
@@ -1341,7 +1410,7 @@ function toDoc(p) {
   return {
     uid: p.uid, nombre: p.nombre, matricula: p.matricula, categoria: p.categoria, profesionAfin: p.profesionAfin,
     terapia: p.terapia, sintomas: p.sintomas, modalidades: p.modalidades, modalidad: modalidadLegacy(p.modalidades),
-    atencion: p.atencion, terapias: p.terapias, extras: p.extras, horarios: p.horarios, obras_array: p.obras, precio: p.precio, whatsapp: p.whatsapp,
+    atencion: p.atencion, terapias: p.terapias, extras: { ...p.extras, ...p.horarioMarcado }, horarios: p.horarios, obras_array: p.obras, precio: p.precio, whatsapp: p.whatsapp,
     email: p.email || "", instagram: p.instagram || "", web: p.web || "", linkedin: p.linkedin || "", facebook: p.facebook || "",
     lugares: p.lugares.map((l) => ({ nombre: l.nombre, direccion: l.direccion, localidad: l.localidad, lat: l.coords?.lat ?? null, lng: l.coords?.lng ?? null })),
     googleMaps: p.googleMaps || "", foto: p.foto || 0, aceptaNuevos: p.aceptaNuevos,
@@ -1566,11 +1635,11 @@ $("#guia-body").addEventListener("click", (e) => {
   const ver = e.target.closest("[data-guia-ver]");
   if (ver) {
     const f = guiaFilters[+ver.dataset.guiaVer] || {};
-    state.filters = { q: "", cat: "", mod: "", pub: "", fmt: "", loc: "", obra: "", extra: "", ...f };
+    state.filters = { q: "", cat: "", mod: "", pub: "", fmt: "", loc: "", obra: "", extra: "", hor: "", ...f };
     $("#input-search").value = state.filters.q; $("#btn-clear-search").hidden = !state.filters.q;
     $("#f-categoria").value = state.filters.cat; $("#f-modalidad").value = state.filters.mod;
     $("#f-publico").value = state.filters.pub; $("#f-formato").value = state.filters.fmt;
-    $("#f-localidad").value = ""; $("#f-obra").value = ""; $("#f-extra").value = "";
+    $("#f-localidad").value = ""; $("#f-obra").value = ""; $("#f-extra").value = ""; $("#f-horario").value = "";
     closeDialog($("#dlg-guia"));
     render();
     setTimeout(() => $("#resultados").scrollIntoView({ behavior: "smooth", block: "start" }), 250);

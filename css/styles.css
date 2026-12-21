@@ -751,3 +751,21 @@ select, .filter select, .select-compact {
 .guia__rec-n { font-size: .85rem; color: var(--text-muted); }
 .guia__rec .btn { justify-self: start; }
 .guia__alert { padding: .7rem .9rem; border-radius: var(--radius-sm); background: #fdecea; color: #8a1c12; font-size: .92rem; }
+
+/* Armar el primer mensaje de WhatsApp (ficha) */
+.armar { margin: 1.25rem 0 .5rem; border: 1px solid var(--border); border-radius: var(--radius); background: var(--surface-2); }
+.armar > summary { cursor: pointer; padding: .85rem 1rem; font-weight: 600; color: var(--primary); list-style: none; display: flex; align-items: center; gap: .5rem; }
+.armar > summary::-webkit-details-marker { display: none; }
+.armar > summary::before { content: "✎"; }
+.armar > summary::after { content: "▾"; margin-left: auto; transition: transform .2s var(--ease); }
+.armar[open] > summary::after { transform: rotate(180deg); }
+.armar__body { padding: 0 1rem 1rem; display: grid; gap: .9rem; }
+.armar fieldset { border: 0; padding: 0; margin: 0; }
+.armar legend { font-size: .9rem; font-weight: 600; margin-bottom: .4rem; }
+.armar__opts { display: flex; flex-wrap: wrap; gap: .4rem; }
+.armar__opt input { position: absolute; opacity: 0; pointer-events: none; }
+.armar__opt span { display: inline-flex; align-items: center; min-height: 40px; padding: .4rem .85rem; border: 1px solid var(--border); border-radius: 999px; background: var(--surface); cursor: pointer; font-size: .92rem; }
+.armar__opt input:checked + span { background: var(--primary); border-color: var(--primary); color: #fff; }
+.armar__opt input:focus-visible + span { outline: 3px solid var(--focus); outline-offset: 2px; }
+.armar textarea { width: 100%; }
+@media (prefers-color-scheme: dark) { .armar__opt input:checked + span { color: #0f1c1a; } }

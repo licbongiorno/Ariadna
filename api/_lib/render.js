@@ -139,6 +139,7 @@ export const footer = () => `
         <a href="/">Buscar profesionales</a>
         <a href="/salud-mental">Explorar por zona</a>
         <a href="/aprender">Aprender</a>
+        <a href="/recursos">Ayuda gratuita</a>
         <a href="/#preguntas-frecuentes">Preguntas frecuentes</a>
         <a href="/#ayuda-urgente">Ayuda urgente</a>
         <a href="/sumate">¿Sos profesional? Sumate</a>

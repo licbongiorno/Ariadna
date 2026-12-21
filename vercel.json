@@ -43,6 +43,30 @@
       "destination": "/api/perfil?path=:path*"
     },
     {
+      "source": "/temas",
+      "destination": "/api/listado?tipo=tema"
+    },
+    {
+      "source": "/tema/:slug",
+      "destination": "/api/listado?tipo=tema&slug=:slug"
+    },
+    {
+      "source": "/tema/:slug/:zona",
+      "destination": "/api/listado?tipo=tema&slug=:slug&zona=:zona"
+    },
+    {
+      "source": "/obra-social",
+      "destination": "/api/listado?tipo=obra"
+    },
+    {
+      "source": "/obra-social/:slug",
+      "destination": "/api/listado?tipo=obra&slug=:slug"
+    },
+    {
+      "source": "/obra-social/:slug/:zona",
+      "destination": "/api/listado?tipo=obra&slug=:slug&zona=:zona"
+    },
+    {
       "source": "/:prof(psicologos|psiquiatras|acompanantes-terapeuticos|psicopedagogos|terapistas-ocupacionales|arteterapeutas|fonoaudiologos|psicomotricistas|dai|salud-mental)",
       "destination": "/api/listado?prof=:prof"
     },
@@ -53,6 +77,10 @@
     {
       "source": "/sumate",
       "destination": "/sumate.html"
+    },
+    {
+      "source": "/recursos",
+      "destination": "/recursos.html"
     },
     {
       "source": "/sobre",

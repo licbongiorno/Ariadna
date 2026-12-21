@@ -3,7 +3,7 @@
 // Las usa el servidor (api/listado.js, sitemap) y el sitio (links "Explorá").
 // ============================================================
 import { LOCALIDADES } from "./config.js";
-import { slugify } from "./utils.js";
+import { slugify, fold, obraKey } from "./utils.js";
 
 export const PROFESIONES = [
   {
@@ -133,4 +133,89 @@ export function listadoTitulo(prof, zona) {
   if (!zona) return `${prof.plural} en el Valle de Paravachasca`;
   if (zona.slug === ONLINE.slug) return `${prof.plural} con atención online`;
   return `${prof.plural} en ${zona.nombre}`;
+}
+
+// ============================================================
+// Páginas por temática (/tema/ansiedad, /tema/duelo/alta-gracia) y por cobertura
+// (/obra-social/apross, /obra-social/reintegro). Se arman con lo que cada profesional
+// cargó en su ficha: temáticas, enfoque, "sobre mí" y obras sociales.
+// ============================================================
+export const TEMAS = [
+  { slug: "ansiedad", nombre: "Ansiedad y ataques de pánico", re: /\b(ansiedad|ansios|angustia|panico|fobia)/,
+    intro: "La ansiedad es una respuesta normal del cuerpo, pero cuando aparece seguido, sin un motivo claro o con ataques de pánico, empieza a ocupar mucho lugar en la vida diaria. Tiene tratamiento y suele responder bien a la psicoterapia." },
+  { slug: "depresion", nombre: "Depresión y estados de ánimo", re: /\b(depres|desanimo|tristeza|estados? de(l)? animo|trastornos? del animo)/,
+    intro: "La tristeza que dura semanas, la falta de ganas o de energía y la sensación de que nada vale la pena son motivos para consultar. Psicología y psiquiatría pueden trabajar juntas." },
+  { slug: "duelo", nombre: "Duelo", re: /\bduelo/,
+    intro: "Un duelo no es sólo por una muerte: también una separación, una mudanza o una pérdida de salud. Un espacio de acompañamiento ayuda cuando el dolor se vuelve difícil de sostener." },
+  { slug: "adicciones", nombre: "Adicciones y consumos problemáticos", re: /\b(adiccion|consumo|sustancia|alcohol)/,
+    intro: "El consumo problemático de alcohol u otras sustancias se trabaja con psicología y, a veces, con psiquiatría y acompañamiento terapéutico. Pedir ayuda es un primer paso valioso." },
+  { slug: "pareja", nombre: "Pareja", re: /\bpareja/,
+    intro: "Profesionales que atienden consultas de pareja: conflictos, crisis, separaciones o el deseo de mejorar la comunicación." },
+  { slug: "familia-y-crianza", nombre: "Familia y crianza", re: /\b(familia|crianza|orientacion a padres|parentalidad|perinatal)/,
+    intro: "Consultas sobre la dinámica familiar, la crianza, la llegada de un hijo o hija, la orientación a madres y padres y los vínculos entre generaciones." },
+  { slug: "tea", nombre: "TEA y neurodivergencias", re: /\b(tea|autis\w*|espectro autista|neurodiverg\w*|trastornos? del desarrollo)\b/,
+    intro: "Acompañamiento a personas con trastorno del espectro autista (TEA) y otras neurodivergencias, y orientación a sus familias, en la infancia y en la adultez." },
+  { slug: "tdah", nombre: "TDAH", re: /\b(tdah|tdha|tdh|deficit de atencion|hiperactiv\w*)\b/,
+    intro: "Evaluación y acompañamiento del trastorno por déficit de atención con o sin hiperactividad (TDAH), en niñas, niños, adolescentes y personas adultas." },
+  { slug: "trastornos-alimentarios", nombre: "Trastornos de la conducta alimentaria", re: /\b(tca|alimentari\w*|alimenticio\w*|anorexia|bulimia|atracon\w*)\b/,
+    intro: "Anorexia, bulimia, atracones y otras dificultades con la comida y la imagen corporal (TCA). Suelen requerir un abordaje en equipo." },
+  { slug: "violencia", nombre: "Violencias", re: /\b(violencia\w*|maltrato|abuso\w*)\b/,
+    intro: "Profesionales que acompañan situaciones de violencia de género, familiar o sexual. Ante una urgencia, la Línea 144 atiende gratis las 24 horas." },
+  { slug: "estres", nombre: "Estrés y burnout", re: /\b(estres|burnout|agotamiento|autoexigencia)/,
+    intro: "El estrés sostenido, el agotamiento laboral (burnout) y la autoexigencia afectan el sueño, el cuerpo y los vínculos. Se pueden trabajar en terapia." },
+  { slug: "trauma", nombre: "Trauma", re: /\b(trauma\w*|tept|postraumatic\w*)\b/,
+    intro: "Acompañamiento después de experiencias traumáticas, incluido el estrés postraumático (TEPT) y el trauma complejo." },
+  { slug: "autoestima", nombre: "Autoestima", re: /\bautoestima/,
+    intro: "Consultas sobre la forma de verse y valorarse, la inseguridad, la autocrítica y el autoconocimiento." },
+  { slug: "orientacion-vocacional", nombre: "Orientación vocacional", re: /\borientacion vocacional/,
+    intro: "Para adolescentes y personas adultas que están eligiendo una carrera, un oficio o un cambio de rumbo laboral." },
+  { slug: "discapacidad", nombre: "Discapacidad", re: /\b(discapacidad|cud)\b/,
+    intro: "Profesionales con experiencia en discapacidad y en el acompañamiento a personas con certificado único de discapacidad (CUD) y sus familias." }
+];
+export const temaBySlug = (s) => TEMAS.find((t) => t.slug === s) || null;
+const temaTexto = (p) => fold([p.sintomas, p.terapia, p.sobreMi].join(" "));
+export const matchTema = (profs, tema) => profs.filter((p) => p.activo && tema.re.test(temaTexto(p)));
+
+// Coberturas: las obras sociales que de verdad cargaron los profesionales, más "reintegro".
+const NO_COBERTURA = new Set(["particular", "reintegro", "otra", "otras", "consultar", "obrassocialessoloconcud"].map(obraKey));
+export const REINTEGRO = { slug: "reintegro", nombre: "Factura para reintegro", reintegro: true };
+export function coberturas(profs) {
+  const map = new Map();
+  for (const p of profs) if (p.activo) for (const o of p.obras) {
+    const k = obraKey(o);
+    if (!k || NO_COBERTURA.has(k)) continue;
+    if (!map.has(k)) map.set(k, { slug: slugify(o), nombre: o, key: k });
+  }
+  return [...map.values()];
+}
+export function matchCobertura(profs, cob) {
+  return profs.filter((p) => p.activo && (cob.reintegro
+    ? (p.extras.factura || p.obras.some((o) => obraKey(o) === "reintegro"))
+    : p.obras.some((o) => obraKey(o) === cob.key)));
+}
+export function coberturaBySlug(profs, s) {
+  if (s === REINTEGRO.slug) return REINTEGRO;
+  return coberturas(profs).find((c) => c.slug === s) || null;
+}
+
+/** Filtra por zona (localidad u online) una lista ya filtrada. */
+export const enZona = (profs, zona) => zona ? matchListado(profs, null, zona) : profs;
+
+export const temaPath = (slug, zonaSlug = "") => `/tema/${slug}${zonaSlug ? "/" + zonaSlug : ""}`;
+export const coberturaPath = (slug, zonaSlug = "") => `/obra-social/${slug}${zonaSlug ? "/" + zonaSlug : ""}`;
+
+/** Páginas por temática y por cobertura con al menos una persona (sitemap y links internos). */
+export function colecciones(profs) {
+  const out = [];
+  const add = (tipo, item, base, path) => {
+    if (!base.length) return;
+    out.push({ tipo, item, zona: null, n: base.length, path: path(item.slug) });
+    for (const zona of [...ZONAS, ONLINE]) {
+      const n = enZona(base, zona).length;
+      if (n) out.push({ tipo, item, zona, n, path: path(item.slug, zona.slug) });
+    }
+  };
+  for (const t of TEMAS) add("tema", t, matchTema(profs, t), temaPath);
+  for (const c of [REINTEGRO, ...coberturas(profs)]) add("obra", c, matchCobertura(profs, c), coberturaPath);
+  return out;
 }

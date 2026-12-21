@@ -301,6 +301,12 @@
               </select>
             </div>
             <div class="filter">
+              <label for="f-horario">Horario</label>
+              <select id="f-horario" data-filter="hor">
+                <option value="">Cualquiera</option>
+              </select>
+            </div>
+            <div class="filter">
               <label for="f-extra">Más opciones</label>
               <select id="f-extra" data-filter="extra">
                 <option value="">Todas</option>
@@ -316,6 +322,8 @@
             <button type="button" class="chip" data-q="TEA">TEA</button>
             <button type="button" class="chip" data-q="pareja">Pareja</button>
             <button type="button" class="chip" data-q="Apross">Apross</button>
+            <button type="button" class="chip" data-extra="factura">Emite factura</button>
+            <button type="button" class="chip" data-extra="valorSocial">Valor social</button>
           </div>
         </form>
       </div>
@@ -487,7 +495,7 @@
         </details>
         <details>
           <summary>¿Hay opciones de bajo costo?</summary>
-          <p>Algunas personas ofrecen valor social u honorarios accesibles, o la primera consulta sin cargo. Usá el filtro “Más opciones”. También podés consultar en el centro de salud o el hospital de tu localidad, donde la atención es gratuita.</p>
+          <p>Algunas personas ofrecen valor social u honorarios accesibles, o la primera consulta sin cargo. Usá el filtro “Más opciones”. También podés consultar en el centro de salud o el hospital de tu localidad, donde la atención es gratuita. Mirá todas las opciones en <a href="/recursos">Ayuda gratuita</a>.</p>
         </details>
         <details>
           <summary>¿Qué datos míos guarda Ariadna?</summary>
@@ -515,7 +523,7 @@
           <li><a href="tel:107"><strong>107</strong><span>Emergencias médicas</span></a></li>
           <li><a href="tel:911"><strong>911</strong><span>Emergencias</span></a></li>
         </ul>
-        <p class="urgent__small">También podés acercarte a la guardia del hospital más cercano.</p>
+        <p class="urgent__small">También podés acercarte a la guardia del hospital más cercano. Más líneas gratuitas (consumos, violencias, niñez) en <a href="/recursos">Ayuda gratuita</a>.</p>
         <p class="urgent__small">Estas líneas son sólo para urgencias. Para consultar o pedir un turno, <a href="#resultados">buscá un profesional de la red</a>.</p>
       </div>
     </section>
@@ -536,7 +544,7 @@
 
     <!-- EXPLORAR POR PROFESIÓN Y ZONA (se completa con los datos) -->
     <section class="explore" id="explorar" aria-labelledby="explore-title" hidden>
-      <h2 id="explore-title" class="section-title">Explorá por profesión y zona</h2>
+      <h2 id="explore-title" class="section-title">Explorá por profesión, zona, temática y obra social</h2>
       <div class="explore__body" id="explore-body"></div>
     </section>
   </main>
@@ -554,6 +562,7 @@
         <a href="/salud-mental">Explorar por zona</a>
         <a href="#a-quien-consulto">¿A quién consulto?</a>
         <a href="/aprender">Aprender</a>
+        <a href="/recursos">Ayuda gratuita</a>
         <a href="#preguntas-frecuentes">Preguntas frecuentes</a>
         <a href="#ayuda-urgente">Ayuda urgente</a>
         <a href="privacidad.html">Privacidad y términos</a>
@@ -715,6 +724,10 @@
         <div class="field">
           <label for="horarios">Días y horarios</label>
           <input id="horarios" maxlength="120" placeholder="Ej: Lunes a viernes de 9 a 19 · Sábados por la mañana">
+        </div>
+        <div class="field">
+          <span class="label">Franja horaria <small>(para el filtro “Horario”; si no marcás nada, se deduce de lo que escribiste arriba)</small></span>
+          <div class="checks" id="g-franjas"></div>
         </div>
         <div class="row">
           <div class="field obras-field">

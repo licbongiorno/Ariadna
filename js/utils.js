@@ -98,6 +98,42 @@ export function whatsappLink(numero, { nombreProf = "", nombrePaciente = "", men
   return `https://wa.me/${n}?text=${encodeURIComponent(`${saludo}${yo}. ${cuerpo}`)}`;
 }
 
+/** Link de WhatsApp con un texto ya armado (el que la persona revisó o editó). */
+export function whatsappTextLink(numero, texto) {
+  const n = normalizeWhatsApp(numero);
+  return n ? `https://wa.me/${n}?text=${encodeURIComponent(String(texto ?? "").trim())}` : "";
+}
+
+export const MSG_PARA = [
+  ["yo", "Para mí", ""],
+  ["hijo", "Para mi hijo o hija", "para mi hijo/a"],
+  ["pareja", "Terapia de pareja", "para una terapia de pareja"],
+  ["familiar", "Para un familiar", "para un familiar"]
+];
+export const MSG_HORARIO = [["", "Me da igual"], ["manana", "Mañana"], ["tarde", "Tarde"], ["noche", "Noche"]];
+
+/**
+ * Primer mensaje para un profesional, armado con lo que la persona eligió.
+ * Todo es opcional: sin datos queda "Hola X. Te escribo desde Red Ariadna… Quería consultar por un turno."
+ */
+export function armarMensaje({ nombreProf = "", nombrePaciente = "", para = "yo", motivo = "", modalidad = "", obra = "", horario = "" } = {}) {
+  const pila = primerNombre(nombreProf);
+  const yo = String(nombrePaciente).trim();
+  const partes = [`Hola${pila ? " " + pila : ""}${yo ? `, soy ${yo}` : ""}.`, "Te escribo desde Red Ariadna (Salud Mental Paravachasca)."];
+  const quien = MSG_PARA.find(([k]) => k === para)?.[2] || "";
+  const mot = String(motivo).trim().replace(/[.\s]+$/, "");
+  partes.push(`Quería consultar por un turno${quien ? " " + quien : ""}${mot ? `, por ${mot.charAt(0).toLocaleLowerCase("es") + mot.slice(1)}` : ""}.`);
+  const mod = { presencial: "Preferiría atención presencial.", online: "Preferiría atención online.", domicilio: "Necesitaría atención a domicilio." }[modalidad];
+  if (mod) partes.push(mod);
+  if (obra === "Particular") partes.push("Sería de forma particular.");
+  else if (obra === "Reintegro") partes.push("Necesitaría factura para pedir reintegro.");
+  else if (obra) partes.push(`Tengo ${obra}, ¿la tomás?`);
+  const hor = { manana: "por la mañana", tarde: "por la tarde", noche: "por la noche" }[horario];
+  if (hor) partes.push(`Me quedaría mejor ${hor}.`);
+  partes.push("¡Gracias!");
+  return partes.join(" ");
+}
+
 /** Devuelve una URL http(s) segura o null. Bloquea javascript:, data:, etc. */
 export function safeUrl(raw, kind = "web") {
   let s = String(raw ?? "").trim();
@@ -190,6 +226,33 @@ export const EXTRAS = [
 ];
 export const EXTRAS_KEYS = EXTRAS.map(([k]) => k);
 
+/** Franjas horarias (se guardan dentro de "extras"; si no se marcan, se deducen del texto de horarios). */
+export const FRANJAS = [
+  ["manana", "Por la mañana"],
+  ["tarde", "Por la tarde"],
+  ["noche", "Después de las 20 h"],
+  ["sabado", "Sábados"]
+];
+export const FRANJAS_KEYS = FRANJAS.map(([k]) => k);
+
+/**
+ * Deduce franjas de un texto libre: "Lunes a viernes de 9 a 21 hs" → mañana, tarde y noche.
+ * Mañana: antes de las 13 · tarde: de 13 a 20 · noche: después de las 20 · sábados si los nombra.
+ */
+export function franjasDeTexto(texto) {
+  const t = fold(texto);
+  const out = { manana: /\bmanana/.test(t), tarde: /\b(tarde|siesta)/.test(t), noche: /\bnoche/.test(t), sabado: /\bsabado/.test(t) };
+  const re = /(\d{1,2})(?:[.:,](\d{2}))?\s*(?:hs?|hrs?)?\.?\s*(?:a|al|-|hasta)\s*(\d{1,2})(?:[.:,](\d{2}))?/g;
+  for (const m of t.matchAll(re)) {
+    const ini = +m[1] + (+m[2] || 0) / 60, fin = +m[3] + (+m[4] || 0) / 60;
+    if (ini > 23 || fin > 24 || fin <= ini) continue;
+    if (ini < 13) out.manana = true;
+    if (ini < 20 && fin > 13) out.tarde = true;
+    if (fin > 20) out.noche = true;
+  }
+  return out;
+}
+
 /**
  * Convierte un documento de Firestore (formato viejo o nuevo) al modelo que usa la UI.
  * Es tolerante: los anuncios cargados con versiones anteriores siguen funcionando.
@@ -234,7 +297,7 @@ export function avatarHTML(p, cls = "") {
 }
 
 /** Clave para comparar obras sociales: sin tildes, puntos, guiones ni espacios ("A.P.R.O.S.S." = "apross"). */
-const obraKey = (s) => fold(s).replace(/[^a-z0-9]/g, "");
+export const obraKey = (s) => fold(s).replace(/[^a-z0-9]/g, "");
 const OBRA_INDEX = new Map();
 for (const o of OBRAS) for (const k of [o.n, ...o.a]) OBRA_INDEX.set(obraKey(k), o.n);
 
@@ -245,10 +308,10 @@ export function canonObra(s) {
   return OBRA_INDEX.get(obraKey(t)) || t.charAt(0).toUpperCase() + t.slice(1);
 }
 
-/** Lista sin repetidos y con nombres unificados. */
+/** Lista sin repetidos y con nombres unificados ("Ospe / OSDE / SanCor" se separa en tres). */
 export function canonObras(list) {
   const out = [], seen = new Set();
-  for (const o of list) { const c = canonObra(o); const k = obraKey(c); if (c && !seen.has(k)) { seen.add(k); out.push(c); } }
+  for (const o of list.flatMap((x) => String(x ?? "").split(/\s*[,/;]\s*/))) { const c = canonObra(o); const k = obraKey(c); if (c && !seen.has(k)) { seen.add(k); out.push(c); } }
   return out;
 }
 
@@ -319,6 +382,7 @@ export function normalizeProfesional(id, raw) {
     atencion: { ninos: !!r.atencion?.ninos, adolescentes: !!r.atencion?.adolescentes, adultos: !!r.atencion?.adultos, terceraEdad: !!r.atencion?.terceraEdad },
     terapias: { individual: !!r.terapias?.individual, pareja: !!r.terapias?.pareja, familia: !!r.terapias?.familia, grupal: !!r.terapias?.grupal },
     extras: Object.fromEntries(EXTRAS_KEYS.map((k) => [k, !!r.extras?.[k]])),
+    horarioMarcado: Object.fromEntries(FRANJAS_KEYS.map((k) => [k, !!r.extras?.[k]])),
     horarios: String(r.horarios ?? "").trim(),
     obras,
     precio: String(r.precio ?? "").trim(),
@@ -343,6 +407,9 @@ export function normalizeProfesional(id, raw) {
     createdAt: toMillis(r.createdAt),
     updatedAt: toMillis(r.updatedAt) || toMillis(r.createdAt)
   };
+
+  // Franjas: las que marcó el profesional; si no marcó ninguna, las que se deducen del texto.
+  p.franjas = Object.values(p.horarioMarcado).some(Boolean) ? { ...p.horarioMarcado } : franjasDeTexto(p.horarios);
 
   const extra = [];
   for (const [k, v] of Object.entries({ ...p.atencion, ...p.terapias, ...p.modalidades, ...p.extras })) if (v) extra.push(SINONIMOS[k] || k);
@@ -409,6 +476,7 @@ export function filterProfesionales(list, f) {
     if (f.obra && !p.obras.some((o) => obraKey(o) === obraKey(f.obra))) return false;
     if (f.extra === "turnos") { if (!p.aceptaNuevos) return false; }
     else if (f.extra && !p.extras[f.extra]) return false;
+    if (f.hor && !p.franjas?.[f.hor]) return false;
     return tokens.every((t) => p._haystack.includes(t));
   });
 }
