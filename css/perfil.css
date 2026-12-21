@@ -46,6 +46,7 @@
 .lst-chips a:hover { border-color: var(--primary); }
 .lst-chips a.is-on { background: var(--primary); border-color: var(--primary); color: #fff; }
 .lst-chips span { font-size: .78rem; opacity: .75; }
+.lst-chips a.is-on span { opacity: .92; }   /* sobre el verde, el número necesita más contraste */
 .lst__join { background: var(--primary-soft); }
 @media (max-width: 560px) {
   .lst-card { grid-template-columns: minmax(0, 1fr); }
