@@ -1403,9 +1403,14 @@ const GUIA = [
     { v: "crisis", t: "Una crisis fuerte, escuchar voces o ideas muy raras", s: { [PSQ]: 4, [AT]: 2, [PSI]: 1 }, urgente: true },
     { v: "aprendizaje", t: "Dificultades en la escuela o para aprender", para: ["ninos", "adolescentes", "adultos"], s: { [PP]: 4, [PSI]: 1, [TO]: 1 } },
     { v: "desarrollo", t: "Dudas sobre el desarrollo (lenguaje, atención, TEA, TDAH)", para: CHICOS, s: { [PSQ]: 2, [PP]: 2, [TO]: 2, [FONO]: 2, [PSI]: 1 } },
-    { v: "lenguaje", t: "Habla poco, no se le entiende o tartamudea", para: CHICOS, s: { [FONO]: 4, [PP]: 1 } },
+    { v: "lenguaje", t: "Habla poco, tarde, no se le entiende o tartamudea", para: CHICOS, s: { [FONO]: 4, [PP]: 1 } },
+    { v: "lectoescritura", t: "Le cuesta leer, escribir o seguir consignas", para: CHICOS, s: { [PP]: 3, [FONO]: 2 } },
     { v: "motor", t: "Torpeza, caídas o le cuesta moverse y jugar con el cuerpo", para: CHICOS, s: { [PSM]: 4, [TO]: 1 } },
-    { v: "voz", t: "Problemas de voz, audición o para tragar", s: { [FONO]: 4 } },
+    { v: "hitos", t: "Tardó en sentarse, gatear o caminar", para: ["ninos"], s: { [PSM]: 4, [TO]: 1, [FONO]: 1 } },
+    { v: "inquietud", t: "No para de moverse, o al revés, casi no juega ni explora", para: CHICOS, s: { [PSM]: 3, [PSI]: 1, [TO]: 1 } },
+    { v: "voz", t: "Disfonía, ronquera, problemas de audición o para tragar", para: ["ninos", "adolescentes", "adultos", "terceraEdad"], s: { [FONO]: 4 } },
+    { v: "habla", t: "Le cuesta hablar o encontrar las palabras (por ejemplo, después de un ACV)", para: ["adultos", "terceraEdad"], s: { [FONO]: 4, [TO]: 1 } },
+    { v: "equilibrio", t: "Inestabilidad, miedo a caerse o pérdida de movilidad", para: ["adultos", "terceraEdad"], s: { [PSM]: 3, [TO]: 2 } },
     { v: "conducta", t: "Berrinches, conducta o dificultad para relacionarse", para: CHICOS, s: { [PSI]: 3, [PP]: 1, [TO]: 1 } },
     { v: "sensorial", t: "Le molestan ruidos o texturas, o le cuesta coordinar movimientos", para: CHICOS, s: { [TO]: 4, [PSM]: 1 } },
     { v: "inclusion", t: "Apoyo para la inclusión escolar (DAI, MAI, CUD)", para: CHICOS, s: { [DAI]: 4, [PP]: 1 } },
@@ -1418,7 +1423,7 @@ const GUIA = [
     { v: "leve", t: "Molesta, pero se puede seguir con la rutina", s: { [PSI]: 1, [ART]: 1 } },
     { v: "medio", t: "Cuesta bastante sostener el trabajo, la escuela o la casa", s: { [PSI]: 1, [PSQ]: 1, [TO]: 1, [PP]: 1 } },
     { v: "alto", t: "Casi no se pueden hacer las cosas o hace falta alguien cerca", s: { [PSQ]: 2, [AT]: 2, [TO]: 1 } },
-    { v: "tratamiento", t: "Ya hay un tratamiento y se busca sumar apoyo", s: { [AT]: 2, [TO]: 1, [DAI]: 1, [ART]: 1 } }] },
+    { v: "tratamiento", t: "Ya hay un tratamiento y se busca sumar apoyo", s: { [AT]: 2, [TO]: 1, [FONO]: 1, [PSM]: 1, [DAI]: 1, [ART]: 1 } }] },
   { key: "ayuda", multi: 2, q: "¿Qué tipo de ayuda te imaginás?", hint: "Podés elegir hasta 2.", opts: [
     { v: "hablar", t: "Un espacio para hablar y entender lo que pasa", s: { [PSI]: 3 } },
     { v: "evaluar", t: "Una evaluación o un diagnóstico", s: { [PSQ]: 2, [PP]: 2, [PSI]: 1 } },
@@ -1426,6 +1431,8 @@ const GUIA = [
     { v: "practico", t: "Trabajo práctico con rutinas, actividades y habilidades", s: { [TO]: 3, [PP]: 1 } },
     { v: "compania", t: "Alguien que acompañe en la casa, la calle o la escuela", s: { [AT]: 3, [DAI]: 2 } },
     { v: "expresar", t: "Expresarse con arte, juego o movimiento", s: { [ART]: 3, [PSM]: 2 } },
+    { v: "comunicar", t: "Mejorar el lenguaje, el habla, la voz o la comunicación", s: { [FONO]: 4 } },
+    { v: "cuerpo", t: "Trabajar con el cuerpo, el movimiento y la coordinación", s: { [PSM]: 4, [TO]: 1 } },
     { v: "nose", t: "No sé, que me orienten", s: {} }] },
   { key: "como", q: "¿Cómo preferís la atención?", opts: [
     { v: "presencial", t: "En consultorio" }, { v: "online", t: "Online (videollamada)" }, { v: "domicilio", t: "A domicilio" }, { v: "", t: "Me da igual" }] }
@@ -1452,7 +1459,7 @@ function guiaScores() {
   GUIA.forEach((g) => guiaVals(g.key).forEach((v) => add(g.opts.find((o) => o.v === v)?.s)));
   const chicos = CHICOS.includes(guiaAns.para);
   if (!chicos) delete score[DAI];                       // la DAI trabaja en la escuela
-  if (chicos && score[PP]) score[PP] += 1;
+  if (chicos) [PP, FONO, PSM].forEach((c) => { if (score[c]) score[c] += 1; });
   if (guiaAns.para === "terceraEdad") [AT, TO].forEach((c) => { if (score[c]) score[c] += 1; });
   if (["pareja", "familia"].includes(guiaAns.para)) score[PSI] = (score[PSI] || 0) + 2;
   if (!Object.keys(score).length) score[PSI] = 1;
