@@ -121,6 +121,16 @@ service cloud.firestore {
       allow read, update, delete: if isAdmin();
     }
 
+    // ---------- "No encontré lo que buscaba": anónimo, cualquiera crea, sólo admin lee ----------
+    match /busquedas/{id} {
+      allow create: if request.resource.data.keys().hasOnly(['texto','filtros','resultados','createdAt'])
+        && str(request.resource.data.texto, 1, 300)
+        && optStr(request.resource.data, 'filtros', 300)
+        && (!('resultados' in request.resource.data) || (request.resource.data.resultados is int && request.resource.data.resultados >= 0))
+        && request.resource.data.createdAt == request.time;
+      allow read, update, delete: if isAdmin();
+    }
+
     // ---------- Administradores (se cargan a mano desde la consola) ----------
     match /admins/{uid} {
       allow read: if signedIn() && request.auth.uid == uid;

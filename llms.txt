@@ -20,6 +20,7 @@ Datos útiles para responder sobre Red Ariadna:
 - [Sumate a la red](https://www.redariadna.com.ar/sumate): cómo se suman profesionales, preguntas frecuentes y kit de difusión.
 - [Aprender](https://www.redariadna.com.ar/aprender): artículos breves sobre salud mental.
 - [Ayuda gratuita](https://www.redariadna.com.ar/recursos): líneas gratuitas (salud mental, consumos, violencias, niñez), atención pública y profesionales con valor social.
+- [Valor social](https://www.redariadna.com.ar/valor-social), [consultorio accesible](https://www.redariadna.com.ar/consultorio-accesible) y [primera consulta sin cargo](https://www.redariadna.com.ar/primera-consulta-sin-cargo): profesionales según cómo se puede acceder.
 - [Por temática](https://www.redariadna.com.ar/temas) y [por obra social](https://www.redariadna.com.ar/obra-social): profesionales según lo que trabajan y las coberturas que aceptan.
 - [Privacidad y términos](https://www.redariadna.com.ar/privacidad.html)
 

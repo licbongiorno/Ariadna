@@ -198,6 +198,26 @@ export function coberturaBySlug(profs, s) {
   return coberturas(profs).find((c) => c.slug === s) || null;
 }
 
+// Páginas por condición de acceso (/valor-social, /consultorio-accesible…): lo que cada
+// profesional marcó en "extras" de su ficha.
+export const ACCESOS = [
+  { slug: "valor-social", extra: "valorSocial", nombre: "Valor social",
+    titulo: "Profesionales con valor social", frase: "con valor social u honorarios accesibles",
+    intro: "Valor social quiere decir que el profesional ofrece honorarios más bajos a quien no puede pagar el arancel completo. Cada quien define sus condiciones y sus cupos: consultalo con confianza en el primer mensaje. Si no podés pagar nada, mirá también la atención pública y las líneas gratuitas en Ayuda gratuita." },
+  { slug: "primera-consulta-sin-cargo", extra: "primeraSinCargo", nombre: "Primera consulta sin cargo",
+    titulo: "Profesionales con primera consulta sin cargo", frase: "con primera consulta sin cargo",
+    intro: "Una primera entrevista sin costo sirve para conocerse, contar qué te pasa y ver si es el espacio que buscás, sin compromiso de seguir." },
+  { slug: "consultorio-accesible", extra: "accesible", nombre: "Consultorio accesible",
+    titulo: "Profesionales con consultorio accesible", frase: "con consultorio accesible",
+    intro: "Consultorios sin escaleras o con rampa, pensados para personas que usan silla de ruedas o tienen movilidad reducida. Si necesitás algo puntual (estacionamiento, baño adaptado), consultalo antes del primer turno." },
+  { slug: "lengua-de-senas", extra: "lsa", nombre: "Lengua de señas",
+    titulo: "Profesionales que atienden en lengua de señas", frase: "que atienden en lengua de señas argentina (LSA)",
+    intro: "Profesionales que pueden atender en lengua de señas argentina (LSA), para personas sordas o hipoacúsicas." }
+];
+export const accesoBySlug = (s) => ACCESOS.find((a) => a.slug === s) || null;
+export const matchAcceso = (profs, a) => profs.filter((p) => p.activo && p.extras?.[a.extra]);
+export const accesoPath = (slug, zonaSlug = "") => `/${slug}${zonaSlug ? "/" + zonaSlug : ""}`;
+
 /** Filtra por zona (localidad u online) una lista ya filtrada. */
 export const enZona = (profs, zona) => zona ? matchListado(profs, null, zona) : profs;
 
@@ -217,5 +237,6 @@ export function colecciones(profs) {
   };
   for (const t of TEMAS) add("tema", t, matchTema(profs, t), temaPath);
   for (const c of [REINTEGRO, ...coberturas(profs)]) add("obra", c, matchCobertura(profs, c), coberturaPath);
+  for (const a of ACCESOS) add("acceso", a, matchAcceso(profs, a), accesoPath);
   return out;
 }

@@ -360,6 +360,16 @@
         <div class="card card--skeleton" aria-hidden="true"></div>
         <div class="card card--skeleton" aria-hidden="true"></div>
       </div>
+      <details id="nobusq" class="nobusq" hidden>
+        <summary>¿No encontraste lo que buscabas? Contanos</summary>
+        <form id="form-nobusq" class="nobusq__form">
+          <label class="field__label" for="nobusq-texto">¿Qué buscabas? Nos ayuda a sumar profesionales que hacen falta en el valle.</label>
+          <textarea id="nobusq-texto" rows="2" maxlength="300" required placeholder="Ej.: psiquiatra infantil en Anisacate que atienda por APROSS"></textarea>
+          <p class="field__hint">Es anónimo: no dejes tu nombre ni tu teléfono.</p>
+          <button type="submit" class="btn btn-primary btn-sm">Enviar</button>
+        </form>
+        <p id="nobusq-ok" class="nobusq__ok" hidden>¡Gracias! Lo vamos a tener en cuenta. Mientras tanto, mirá la <a href="/recursos">atención gratuita</a> o probá con atención <a href="/?modalidad=online">online</a>.</p>
+      </details>
       <div id="map-view" class="map-view" hidden>
         <div id="map" class="map" role="region" aria-label="Mapa de profesionales"></div>
         <p class="map-view__hint">Sólo aparecen quienes cargaron la ubicación de su consultorio. Las modalidades online y a domicilio no figuran en el mapa.</p>

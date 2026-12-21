@@ -4,7 +4,8 @@ import {
 } from "../../js/utils.js";
 import {
   ONLINE, matchListado, listadoPath, listadoTitulo, combinaciones,
-  TEMAS, matchTema, temaPath, REINTEGRO, coberturas, matchCobertura, coberturaPath, enZona, colecciones
+  TEMAS, matchTema, temaPath, REINTEGRO, coberturas, matchCobertura, coberturaPath, enZona, colecciones,
+  matchAcceso, accesoPath
 } from "../../js/seo.js";
 import { head, header, footer, sprite } from "./render.js";
 import { DESTACADOS } from "../../js/config.js";
@@ -137,6 +138,7 @@ export function renderListado(profs, prof, zona, markSymbol) {
  * @param {"tema"|"obra"} tipo
  */
 export function renderColeccion(profs, tipo, item, zona, markSymbol) {
+  if (tipo === "acceso") return renderAcceso(profs, item, zona, markSymbol);
   const esTema = tipo === "tema";
   const pathOf = esTema ? temaPath : coberturaPath;
   const base = esTema ? matchTema(profs, item) : matchCobertura(profs, item);
@@ -196,6 +198,58 @@ export function renderColeccion(profs, tipo, item, zona, markSymbol) {
     ${hermanas.length ? `<section class="lst__more"><h2 class="lst__h2">${esTema ? "Otras temáticas" : "Otras obras sociales"}</h2>${chips(hermanas)}</section>` : ""}
     <aside class="perfil__help lst__join">
       <p><strong>¿Sos profesional${esTema ? ` y trabajás ${esc(item.nombre.toLowerCase())}` : item.reintegro ? "" : ` y atendés por ${esc(item.nombre)}`}?</strong> Sumate gratis a la red${esTema ? " y cargá tus temáticas en la ficha" : ""}. <a href="/sumate">Cómo sumarte</a></p>
+    </aside>
+    ${urgencia}
+  </main>
+  ${footer()}
+</body>
+</html>`;
+}
+
+/** Páginas por condición de acceso: /valor-social, /consultorio-accesible/alta-gracia… */
+function renderAcceso(profs, item, zona, markSymbol) {
+  const lista = ordenar(enZona(matchAcceso(profs, item), zona));
+  const n = lista.length;
+  const donde = !zona ? "en el Valle de Paravachasca" : zona.slug === ONLINE.slug ? "con atención online" : `en ${zona.nombre}`;
+  const titulo = `${item.titulo} ${donde}`;
+  const path = accesoPath(item.slug, zona?.slug);
+  const desc = n
+    ? `${n} ${n === 1 ? "profesional" : "profesionales"} de salud mental ${item.frase} ${donde}. Contacto directo por WhatsApp, sin intermediarios.`
+    : `Buscá profesionales ${donde} en Ariadna, la red de salud mental del Valle de Paravachasca.`;
+  const lead = n
+    ? `<strong>${n} ${n === 1 ? "profesional" : "profesionales"}</strong> ${item.frase} ${donde}, según lo que cada uno marcó en su ficha. Escribiles directo por WhatsApp.`
+    : `Todavía no hay profesionales ${item.frase} ${donde}. Probá con todo el valle o con atención online.`;
+  const todas = colecciones(profs);
+  const otrasZonas = todas.filter((c) => c.tipo === "acceso" && c.item.slug === item.slug && c.zona)
+    .map((c) => ({ href: c.path, label: c.zona.nombre, n: c.n, on: c.zona.slug === zona?.slug }));
+  const hermanas = todas.filter((c) => c.tipo === "acceso" && !c.zona && c.item.slug !== item.slug)
+    .map((c) => ({ href: c.path, label: c.item.nombre, n: c.n }));
+  const filtros = new URLSearchParams({ extra: item.extra });
+  if (zona && zona.slug !== ONLINE.slug) filtros.set("localidad", zona.nombre);
+  if (zona?.slug === ONLINE.slug) filtros.set("modalidad", "online");
+  const crumbs = [["Inicio", "/"], [item.nombre, accesoPath(item.slug)]];
+  if (zona) crumbs.push([zona.nombre, path]);
+  const gratis = item.extra === "valorSocial" || item.extra === "primeraSinCargo";
+  return head({
+    title: `${titulo} | Red Ariadna`, desc, url: SITE + path, image: `${SITE}/icons/og-image.png`, noindex: !n, type: "website",
+    extra: ldScript(ld(crumbs, titulo, lista))
+  }) + `
+<body class="perfil-page">
+  ${sprite(markSymbol)}
+  ${header()}
+  <main class="perfil lst" id="contenido">
+    ${crumbsHTML(crumbs)}
+    <header class="lst__head">
+      <h1 class="perfil__name">${esc(titulo)}</h1>
+      <p class="lst__lead">${lead}</p>
+      <p class="lst__intro">${esc(item.intro)}</p>
+      <p><a class="btn btn-primary" href="/?${esc(filtros.toString())}">Buscar con más filtros</a>${gratis ? ` <a class="btn btn-outline" href="/recursos">Ayuda gratuita</a>` : ""}</p>
+    </header>
+    ${n ? `<h2 class="sr-only">Profesionales</h2><ul class="lst__list">${lista.map(cardHTML).join("")}</ul>` : ""}
+    ${otrasZonas.length > 1 || (otrasZonas.length && !otrasZonas[0].on) ? `<section class="lst__more"><h2 class="lst__h2">${esc(item.nombre)} por zona</h2>${chips(otrasZonas)}</section>` : ""}
+    ${hermanas.length ? `<section class="lst__more"><h2 class="lst__h2">Otras formas de acceso</h2>${chips(hermanas)}</section>` : ""}
+    <aside class="perfil__help lst__join">
+      <p><strong>¿Sos profesional y ofrecés ${esc(item.nombre.toLowerCase())}?</strong> Marcalo en tu ficha para aparecer acá. <a href="/sumate">Cómo sumarte</a></p>
     </aside>
     ${urgencia}
   </main>

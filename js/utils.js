@@ -216,6 +216,15 @@ const SINONIMOS = {
   lsa: "lengua de señas lsa sordos hipoacusia"
 };
 
+/** Días desde que la ficha se guardó o se confirmó por última vez. */
+export const diasSinConfirmar = (p) => p?.updatedAt ? Math.floor((Date.now() - p.updatedAt) / 864e5) : Infinity;
+/** "Datos confirmados en diciembre de 2026" (sólo si fue en los últimos 4 meses). */
+export function confirmadoTexto(p) {
+  if (diasSinConfirmar(p) > 120) return "";
+  const f = new Date(p.updatedAt).toLocaleDateString("es-AR", { month: "long", year: "numeric", timeZone: "America/Argentina/Cordoba" });
+  return `Datos confirmados en ${f}`;
+}
+
 /** Datos extra que puede marcar cada profesional (clave → etiqueta). */
 export const EXTRAS = [
   ["primeraSinCargo", "1ª consulta sin cargo"],

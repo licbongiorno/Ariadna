@@ -1,7 +1,7 @@
 // Página pública de cada profesional (HTML del servidor: la ve Google y la vista previa de WhatsApp/redes).
 import {
   esc, whatsappLink, formatWhatsApp, modalidadLabel, edadesLabel, formatosLabel, splitList,
-  initials, avatarColor, EXTRAS, profilePath, avatarHTML, fotoUrl, richText, plainText
+  initials, avatarColor, EXTRAS, profilePath, avatarHTML, fotoUrl, richText, plainText, confirmadoTexto
 } from "../../js/utils.js";
 import { firebaseConfig } from "../../js/config.js";
 import { SITE } from "./firestore.js";
@@ -192,6 +192,7 @@ export function renderProfile(p, markSymbol) {
           <p class="ficha__mat">${p.matricula ? `Matrícula ${esc(p.matricula)}` : "Matrícula no informada"}
             ${p.verificado ? ` · <span class="badge badge--ok"><svg class="i"><use href="#i-check"/></svg>Verificada</span>` : ""}</p>
           ${p.aceptaNuevos ? `<p class="ficha__avail is-ok"><span aria-hidden="true">●</span> Tomando pacientes nuevos</p>` : `<p class="ficha__avail"><span aria-hidden="true">●</span> Sin turnos por ahora</p>`}
+          ${confirmadoTexto(p) ? `<p class="ficha__confirm">${esc(confirmadoTexto(p))}</p>` : ""}
           ${p.localidades.length ? `<p class="perfil__where"><svg class="i" aria-hidden="true"><use href="#i-pin"/></svg>${esc(p.localidades.join(" · "))}${p.modalidades.online ? " · También online" : ""}</p>` : (p.modalidades.online ? `<p class="perfil__where">Atención online</p>` : "")}
         </div>
       </div>

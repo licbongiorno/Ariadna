@@ -769,3 +769,14 @@ select, .filter select, .select-compact {
 .armar__opt input:focus-visible + span { outline: 3px solid var(--focus); outline-offset: 2px; }
 .armar textarea { width: 100%; }
 @media (prefers-color-scheme: dark) { .armar__opt input:checked + span { color: #0f1c1a; } }
+
+/* Fecha de la última confirmación de la ficha */
+.ficha__confirm { margin: .15rem 0 0; font-size: .8rem; color: var(--text-muted); }
+
+/* "¿No encontraste lo que buscabas?" */
+.nobusq { margin: 1.25rem auto 0; max-width: 40rem; padding: .75rem 1rem; border: 1px dashed var(--border); border-radius: 14px; background: var(--surface); }
+.nobusq > summary { cursor: pointer; font-weight: 600; color: var(--primary); }
+.nobusq__form { display: grid; gap: .5rem; margin-top: .75rem; }
+.nobusq__form textarea { width: 100%; font: inherit; padding: .6rem .75rem; border: 1px solid var(--border); border-radius: 10px; background: var(--bg); color: var(--text); resize: vertical; }
+.nobusq__form .btn { justify-self: start; }
+.nobusq__ok { margin: .75rem 0 0; }

@@ -35,6 +35,14 @@ export default async function handler(req, res) {
   const ip = String(req.headers["x-forwarded-for"] || "").split(",")[0].trim() || "?";
   const body = await readBody(req);
   const tipo = body.tipo, id = String(body.id || "");
+  if (tipo === "busqueda") {
+    // Sin ficha que comprobar: texto corto, sin links, y el mismo límite por IP.
+    const limpio = (v, n) => String(v || "").replace(/\s+/g, " ").replace(/https?:\/\/\S+/gi, "[link]").trim().slice(0, n);
+    const texto = limpio(body.texto, 300), filtros = limpio(body.filtros, 300);
+    if (!texto || limited(ip)) { res.statusCode = 400; return res.end(); }
+    const ok = await sendTelegram(`🔎 Alguien no encontró lo que buscaba\n\n“${texto}”${filtros ? `\nFiltros: ${filtros}` : ""}\n\nLo ves completo en el panel de administración.`).catch(() => false);
+    res.statusCode = ok ? 200 : 202; return res.end(ok ? "ok" : "sin configurar");
+  }
   if (!["ficha", "reporte"].includes(tipo) || !/^[A-Za-z0-9]{10,40}$/.test(id) || limited(ip)) { res.statusCode = 400; return res.end(); }
   try {
     const p = await getProfesional(id);

@@ -6,7 +6,7 @@ import {
   esc, fold, normalizeWhatsApp, formatWhatsApp, whatsappLink, safeUrl, safeEmail, initials, avatarColor,
   distanceKm, debounce, splitList, normalizeProfesional, modalidadLabel, modalidadLegacy, edadesLabel,
   formatosLabel, filterProfesionales, sortProfesionales, EXTRAS, EXTRAS_KEYS, FRANJAS, completitud,
-  armarMensaje, whatsappTextLink, MSG_PARA, MSG_HORARIO,
+  armarMensaje, whatsappTextLink, MSG_PARA, MSG_HORARIO, primerNombre, diasSinConfirmar, confirmadoTexto,
   detectLocalidad, safeGoogleMaps, profilePath, nearestKm, avatarHTML, fotoUrl, canonObra, canonObras, suggestObras, richText, plainText
 } from "./utils.js";
 import { loadLeaflet, createMap, terracottaIcon, geocode } from "./map.js";
@@ -175,7 +175,8 @@ function renderExplore() {
     ${profs.length ? `<div><h3>Por profesión</h3><ul class="lst-chips">${profs.map(link).join("")}</ul></div>` : ""}
     ${zonas.length ? `<div><h3>Por zona</h3><ul class="lst-chips">${zonas.map(link).join("")}</ul></div>` : ""}
     ${colLinks("tema", "Por temática", "/temas", "Todas las temáticas", 10)}
-    ${colLinks("obra", "Por obra social", "/obra-social", "Todas las obras sociales", 8)}`;
+    ${colLinks("obra", "Por obra social", "/obra-social", "Todas las obras sociales", 8)}
+    ${colLinks("acceso", "Acceso y accesibilidad", "/recursos", "Ayuda gratuita", 4)}`;
   box.hidden = false;
 }
 
@@ -255,6 +256,9 @@ function render() {
   } else {
     grid.innerHTML = list.map(cardHTML).join("");
   }
+  // "¿No encontraste lo que buscabas?": con filtros o búsqueda puestos, y abierto si no hubo resultados.
+  const nb = $("#nobusq");
+  if (nb) { nb.hidden = !total || !hasFilters; if (total && !list.length && !nb.dataset.sent) nb.open = true; }
   if (state.view === "map") renderMapMarkers(list);
   syncUrl();
 }
@@ -412,6 +416,7 @@ function openFicha(id, { replace = false } = {}) {
           ${p.verificado ? ` · <span class="badge badge--ok"><svg class="i"><use href="#i-check"/></svg>Verificada</span>` : ""}
           ${!p.activo ? ` · <span class="badge badge--muted">Pausada</span>` : ""}</p>
         ${p.aceptaNuevos ? `<p class="ficha__avail is-ok"><span aria-hidden="true">●</span> Tomando pacientes nuevos</p>` : `<p class="ficha__avail"><span aria-hidden="true">●</span> Sin turnos por ahora: podés escribir para consultar lista de espera o derivaciones.</p>`}
+        ${confirmadoTexto(p) ? `<p class="ficha__confirm">${esc(confirmadoTexto(p))}</p>` : ""}
       </div>
     </div>
 
@@ -755,7 +760,7 @@ document.addEventListener("click", (e) => {
   else if (d.verify !== undefined) updateFlag(d.verify, "verificado");
   else if (d.toggleActivo !== undefined) updateFlag(d.toggleActivo, "activo");
   else if (d.toggleNuevos !== undefined) updateFlag(d.toggleNuevos, "aceptaNuevos");
-  else if (d.uptodate !== undefined) confirmUpToDate(d.uptodate);
+  else if (d.uptodate !== undefined) confirmUpToDate(d.uptodate, d.nuevos === undefined ? null : d.nuevos === "1");
   else if (d.report !== undefined) { $("#report-id").value = d.report; $("#form-report").reset(); $("#report-id").value = d.report; openDialog($("#dlg-report")); }
   else if (d.new !== undefined) openForm(null);
   else if (d.action === "retry") { $("#grid").innerHTML = '<div class="card card--skeleton"></div>'; loadProfesionales(); }
@@ -767,11 +772,37 @@ document.addEventListener("click", (e) => {
   else if (d.action === "login") login();
   else if (d.action === "logout") logout();
   else if (d.action === "dismiss-report") dismissReport(d.reportId);
+  else if (d.action === "dismiss-busqueda") dismissBusqueda(d.reportId);
 });
 
 function openSaved() { renderSaved(); openDialog($("#dlg-guardados")); }
 $("#btn-guardados").addEventListener("click", openSaved);
 $("#btn-profesional").addEventListener("click", openPanel);
+
+// ------------------------------------------------------------
+// "No encontré lo que buscaba" (anónimo: lo ve la administración)
+// ------------------------------------------------------------
+function resumenFiltros() {
+  const f = state.filters, out = [];
+  for (const [k, name] of Object.entries(URL_KEYS)) if (f[k]) out.push(`${name}: ${f[k]}`);
+  return out.join(" · ").slice(0, 300);
+}
+$("#form-nobusq")?.addEventListener("submit", async (e) => {
+  e.preventDefault();
+  const btn = e.submitter; if (btn) btn.disabled = true;
+  const texto = $("#nobusq-texto").value.replace(/\s+/g, " ").trim().slice(0, 300);
+  if (!texto) { if (btn) btn.disabled = false; return; }
+  const filtros = resumenFiltros();
+  try {
+    const { db, collection, addDoc, serverTimestamp } = await getFirestoreApi();
+    await addDoc(collection(db, "busquedas"), { texto, filtros, resultados: currentList().length, createdAt: serverTimestamp() });
+    notifyAdmin({ tipo: "busqueda", texto, filtros });
+    $("#form-nobusq").hidden = true; $("#nobusq-ok").hidden = false; $("#nobusq").dataset.sent = "1";
+  } catch (err) {
+    console.error(err);
+    toast("No se pudo enviar. Intentá más tarde.", { type: "error" });
+  } finally { if (btn) btn.disabled = false; }
+});
 
 // ------------------------------------------------------------
 // Reportes
@@ -901,8 +932,8 @@ function renderPanel() {
         <div class="meter" role="meter" aria-valuemin="0" aria-valuemax="100" aria-valuenow="${c.pct}" aria-label="Ficha completa al ${c.pct}%">
           <div class="meter__bar"><span style="width:${c.pct}%"></span></div><small>Ficha completa al <b>${c.pct}%</b></small>
         </div>
-        ${staleMonths(p) >= 6 ? `<div class="stale" role="status"><p><b>¿Tus datos siguen al día?</b> Hace ${staleMonths(p)} meses que no actualizás tu ficha. Revisá teléfono, direcciones, obras sociales y valores: así las personas te contactan con información correcta.</p>
-          <div class="panel-actions"><button type="button" class="btn btn-primary btn-sm" data-uptodate="${esc(p.id)}">Sí, está todo al día</button><button type="button" class="btn btn-outline btn-sm" data-edit="${esc(p.id)}">Revisar y editar</button></div></div>` : ""}
+        ${diasSinConfirmar(p) >= 60 ? `<div class="stale" role="status"><p><b>¿Seguís tomando pacientes nuevos?</b> Hace ${staleMonths(p) >= 2 ? staleMonths(p) + " meses" : "más de dos meses"} que no confirmás tu ficha. Contanos con un toque: tu ficha muestra la fecha de la última confirmación y así las personas saben que los datos están al día.</p>
+          <div class="panel-actions"><button type="button" class="btn btn-primary btn-sm" data-uptodate="${esc(p.id)}" data-nuevos="1">Sí, sigo tomando</button><button type="button" class="btn btn-outline btn-sm" data-uptodate="${esc(p.id)}" data-nuevos="0">Por ahora no</button><button type="button" class="btn btn-ghost btn-sm" data-edit="${esc(p.id)}">Revisar y editar</button></div></div>` : ""}
         ${c.tips.length ? `<details class="tips"><summary>Cómo mejorarla (${c.tips.length})</summary><ul>${c.tips.map((t) => `<li>${esc(t)}</li>`).join("")}</ul></details>` : ""}
       </div>`; }).join("") : `<p class="field__hint">Todavía no publicaste tu ficha.</p>`}</div>
     ${mine.length ? `<div class="invite-box"><p><b>Invitá a tus colegas.</b> Mientras más profesionales haya en la red, más personas la usan y te encuentran.</p>
@@ -925,6 +956,9 @@ function renderPanel() {
       <p class="field__hint">Podés editar, pausar, verificar o eliminar cualquier ficha desde “Ver”.</p>
       <h4>Reportes recibidos</h4>
       <div id="admin-reportes" class="panel-list"><p class="field__hint">Cargando…</p></div>
+      <h4>Búsquedas sin resultado</h4>
+      <div id="admin-busquedas" class="panel-list"><p class="field__hint">Cargando…</p></div>
+      ${adminRecordatorios()}
       <h4>Fichas sin verificar (${pend.length})</h4>
       <div class="panel-list">${pend.length ? pend.map((p) => `<div class="panel-item"><div class="panel-item__top">
         <div><strong>${esc(p.nombre)}</strong><br><small class="field__hint">${esc(p.categoriaLabel)} · Matrícula ${esc(p.matricula || "—")}${p.activo ? "" : " · Pausada"}</small></div>
@@ -932,7 +966,40 @@ function renderPanel() {
         <button type="button" class="btn btn-primary btn-sm" data-verify="${esc(p.id)}">Verificar</button></div></div></div>`).join("") : `<p class="field__hint">Todas las fichas están verificadas.</p>`}</div>
     </section>` : ""}`;
   loadPanelStats(mine);
-  if (state.isAdmin) loadReportes();
+  if (state.isAdmin) { loadReportes(); loadBusquedas(); }
+}
+
+/** Fichas sin confirmar hace 60 días o más, con un WhatsApp listo para preguntar si siguen tomando pacientes. */
+function adminRecordatorios() {
+  const viejas = state.all.filter((p) => p.activo && diasSinConfirmar(p) >= 60).sort((a, b) => a.updatedAt - b.updatedAt);
+  const msg = (p) => `Hola ${primerNombre(p.nombre)}, te escribo de Red Ariadna. ¿Seguís tomando pacientes nuevos? Hace un tiempo que tu ficha no se actualiza: podés confirmarla con un toque entrando con tu cuenta en ${location.host} (botón “Soy profesional”). ¡Gracias!`;
+  return `<h4>Recordar disponibilidad (${viejas.length})</h4>
+    <p class="field__hint">Fichas visibles que no se confirman hace 60 días o más.</p>
+    <div class="panel-list">${viejas.length ? viejas.map((p) => `<div class="panel-item"><div class="panel-item__top">
+      <div><strong>${esc(p.nombre)}</strong><br><small class="field__hint">Hace ${diasSinConfirmar(p)} días${p.aceptaNuevos ? " · Con turnos" : " · Sin turnos"}</small></div>
+      <div class="panel-actions"><a class="btn btn-wa btn-sm" href="${esc(whatsappTextLink(p.whatsapp, msg(p)))}" target="_blank" rel="noopener">Preguntar por WhatsApp</a></div></div></div>`).join("")
+      : `<p class="field__hint">Todas las fichas están confirmadas en los últimos 60 días.</p>`}</div>`;
+}
+
+async function loadBusquedas() {
+  const cont = $("#admin-busquedas"); if (!cont) return;
+  try {
+    const { db, collection, getDocs } = await getFirestoreApi();
+    const snap = await getDocs(collection(db, "busquedas"));
+    const items = snap.docs.map((d) => ({ id: d.id, ...plain(d.data()) })).sort((a, b) => (b.createdAt || 0) - (a.createdAt || 0));
+    cont.innerHTML = items.length ? items.map((b) => `<div class="panel-item"><div class="panel-item__top">
+      <div><strong>“${esc(b.texto)}”</strong><br><small class="field__hint">${esc(b.createdAt ? new Date(b.createdAt).toLocaleDateString("es-AR") : "")}${b.filtros ? " · " + esc(b.filtros) : ""} · ${Number(b.resultados) || 0} resultados</small></div>
+      <div class="panel-actions"><button type="button" class="btn btn-ghost btn-sm" data-action="dismiss-busqueda" data-report-id="${esc(b.id)}">Archivar</button></div></div></div>`).join("")
+      : `<p class="field__hint">Nadie dejó búsquedas sin resultado todavía.</p>`;
+  } catch { cont.innerHTML = `<p class="field__hint">No se pudieron cargar (¿publicaste las reglas nuevas de Firestore?).</p>`; }
+}
+
+async function dismissBusqueda(id) {
+  try {
+    const { db, doc, deleteDoc } = await getFirestoreApi();
+    await deleteDoc(doc(db, "busquedas", id));
+    loadBusquedas();
+  } catch { toast("No se pudo archivar.", { type: "error" }); }
 }
 
 async function loadPanelStats(list) {
@@ -1425,16 +1492,17 @@ function staleMonths(p) {
 }
 
 /** "Está todo al día": vuelve a guardar la ficha tal cual, con la fecha de hoy. */
-async function confirmUpToDate(id) {
+async function confirmUpToDate(id, nuevos = null) {
   const p = findProf(id); if (!p) return;
   try {
     const { db, doc, getDoc, setDoc, serverTimestamp } = await getFirestoreApi();
     const ref = doc(db, "profesionales", id);
     const current = await getDoc(ref);
     const data = { ...toDoc(p), updatedAt: serverTimestamp() };
+    if (nuevos !== null) data.aceptaNuevos = nuevos;
     if (current.exists() && current.data().createdAt) data.createdAt = current.data().createdAt;
     await setDoc(ref, data);
-    toast("¡Gracias! Tu ficha figura como actualizada hoy.");
+    toast(nuevos === false ? "Listo: tu ficha muestra “Sin turnos por ahora”. Cuando vuelvas a tener lugar, cambialo desde acá." : "¡Gracias! Tu ficha figura como confirmada hoy.");
     await loadProfesionales();
     if ($("#dlg-panel").open) renderPanel();
   } catch (err) {

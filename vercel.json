@@ -43,6 +43,14 @@
       "destination": "/api/perfil?path=:path*"
     },
     {
+      "source": "/:slug(valor-social|primera-consulta-sin-cargo|consultorio-accesible|lengua-de-senas)",
+      "destination": "/api/listado?tipo=acceso&slug=:slug"
+    },
+    {
+      "source": "/:slug(valor-social|primera-consulta-sin-cargo|consultorio-accesible|lengua-de-senas)/:zona",
+      "destination": "/api/listado?tipo=acceso&slug=:slug&zona=:zona"
+    },
+    {
       "source": "/temas",
       "destination": "/api/listado?tipo=tema"
     },
@@ -155,6 +163,12 @@
           "value": "same-origin-allow-popups"
         }
       ]
+    }
+  ],
+  "crons": [
+    {
+      "path": "/api/recordatorios",
+      "schedule": "17 13 * * 1"
     }
   ]
 }
