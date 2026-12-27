@@ -275,13 +275,19 @@
   },
   {
     "id": "convocatoria-2",
-    "fecha": "a confirmar",
+    "fecha": "2026-12-26 (Argentina)",
     "imagenes": [
       "https://www.redariadna.com.ar/difusion/instagram/convocatoria-2/k1.jpg",
       "https://www.redariadna.com.ar/difusion/instagram/convocatoria-2/k2.jpg",
       "https://www.redariadna.com.ar/difusion/instagram/convocatoria-2/k3.jpg"
     ],
     "texto": "Convocatoria abierta 🧵 Profesiones que las familias del valle buscan\n\nLas familias del Valle de Paravachasca ya pueden buscar en Red Ariadna estas profesiones, pero todavía no hay nadie cargado o hay muy pocas personas:\n\nTodavía nadie: psicopedagogía, terapia ocupacional y fonoaudiología.\nMuy pocos: psiquiatría, psicomotricidad, apoyo a la inclusión (DAI), arteterapia y acompañamiento terapéutico.\n\nSi atendés en la zona, sumarte es gratis y lleva 5 minutos: entrás con Google, completás tu ficha y aparece al instante, con tu página propia en Google y contacto directo por WhatsApp. Sin mensualidad ni comisiones.\n\n👉 redariadna.com.ar/sumate (link en la bio)\n\n¿Conocés a alguien de estas profesiones? Compartile esta publicación 💛\n\n#SaludMental #Psicopedagogía #TerapiaOcupacional #Fonoaudiología #AltaGracia #Paravachasca",
-    "publicado": null
+    "publicado": {
+      "instagram": "https://www.instagram.com/p/DhbobEdFUa_/",
+      "facebook": "https://www.facebook.com/122096514267590285/posts/122110620339590285",
+      "threads": "https://www.threads.com/@red.ariadna/post/DhbogRSmh1V",
+      "google": "https://local.google.com/place?id=8655420327436228025&use=posts&lpsid=CAIQACoeChxtc3BfaDpMbHFlaF82bW5GUXltMTEyNEVqV01R",
+      "linkedin": "https://www.linkedin.com/feed/update/urn:li:share:7542747180948873216/"
+    }
   }
 ]
