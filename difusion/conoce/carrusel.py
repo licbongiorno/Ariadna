@@ -81,6 +81,6 @@ for g,grp in enumerate(groups,1):
     if fl: rows.append('<div class="flags">'+"".join(fl)+'</div>')
     contact=f'<div>{ico("i-whatsapp")}<span class="wa">{e(p["tel"])}</span></div>'+(f'<div>{ico("i-instagram")}<span class="igh">@{e(p["ig"])}</span></div>' if p['ig'] else '')
     body.append(f'''<div class="p" id="c{g}-{j}">{top(g)}<div class="card"><div class="head">{avatar(p,204)}<div><span class="area">{e(p["area"])}</span><div class="nm">{e(p["n"])}</div>{f'<div class="mat">{e(p["mat"])}</div>' if p["mat"] else ''}</div></div>
-<div class="body">{"".join(rows)}</div><div class="contact">{contact}</div></div>
+<div class="body"{f' style="--fs:{p['fs']}px"' if p.get('fs') else ''}>{"".join(rows)}</div><div class="contact">{contact}</div></div>
 <div class="foot">Ficha completa en<b>redariadna.com.ar</b></div></div>''')
 open(f'{OUT}/carrusel.html','w').write(f'<!doctype html><html><head><meta charset="utf-8"><style>{css}</style></head><body><svg width="0" height="0" style="position:absolute"><defs><linearGradient id="g" x1="0" y1="0" x2="0" y2="1"><stop offset="0" stop-color="#c07d5e" stop-opacity=".9"/><stop offset="1" stop-color="#c07d5e" stop-opacity=".12"/></linearGradient><symbol id="m" viewBox="0 0 160 92">{mark.replace("var(--sun)","#3b7d69")}</symbol>{icons}</defs></svg>'+''.join(body)+'</body></html>')
